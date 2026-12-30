@@ -117,7 +117,7 @@ function parseRow(line: string, width: number, out: Int32Array) {
 type Grid = { mean: Float32Array; rows: number; cols: number };
 function finish(sum: Float64Array, n: Uint8Array, rows: number, cols: number): Grid {
   const mean = new Float32Array(sum.length);
-  for (let i = 0; i < sum.length; i++) mean[i] = n[i] >= 20 ? sum[i] / n[i] : NaN;
+  for (let i = 0; i < sum.length; i++) mean[i] = n[i] >= 20 ? sum[i] / n[i] : Number.NaN;
   return { mean, rows, cols };
 }
 
@@ -241,7 +241,9 @@ async function sunshineFit() {
       ys.push(Number(r[8]) / 60 / DAYS[m] / dayLength(lat, m));
     }
   }
-  const n = xs.length, mx = xs.reduce((a, b) => a + b) / n, my = ys.reduce((a, b) => a + b) / n;
+  const n = xs.length;
+  assert(n > 0, 'no Meteostat station normals with sunshine to fit');
+  const mx = xs.reduce((a, b) => a + b, 0) / n, my = ys.reduce((a, b) => a + b, 0) / n;
   const sxy = xs.reduce((s, x, i) => s + (x - mx) * (ys[i] - my), 0), sxx = xs.reduce((s, x) => s + (x - mx) ** 2, 0);
   const syy = ys.reduce((s, y) => s + (y - my) ** 2, 0), b = sxy / sxx, a = my - b * mx;
   console.log(`sunshine fit: share = ${a.toFixed(3)} ${b.toFixed(3)} x cloud, R² ${((sxy * sxy) / (sxx * syy)).toFixed(2)}, ${n / 12} stations`);
