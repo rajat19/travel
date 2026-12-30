@@ -2,7 +2,7 @@ import {
   getCountriesData, 
   DataCategory,
   mapCountryCode 
-} from '@/lib/firebaseDataLoader';
+} from '@/lib/data';
 import { MonthData } from '@/types';
 
 /**

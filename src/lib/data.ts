@@ -1,5 +1,5 @@
 // Runtime access to the static data built by scripts/build_data.ts into public/data/v1/.
-import { CountryData } from '@/types';
+import type { CountryData } from '@/types';
 import type { VisaCategory } from '@/lib/visa';
 
 export type DataCategory = 'temperature' | 'rainfall' | 'bestTime' | 'visa';
@@ -32,7 +32,7 @@ export const MONTHS = [
 const getJson = async <T>(path: string): Promise<T> => {
   const res = await fetch(`${import.meta.env.BASE_URL}data/v1/${path}`);
   if (!res.ok) throw new Error(`Failed to load ${path} (HTTP ${res.status})`);
-  return res.json();
+  return res.json().catch(() => { throw new Error(`Failed to load ${path} (not valid JSON)`); });
 };
 
 /** Memoise a loader; forget a failed attempt so the next call retries. */

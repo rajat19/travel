@@ -34,7 +34,7 @@ This project is built with:
 - TypeScript
 - React
 - Tailwind CSS
-- Firebase (Firestore for climate data)
+- zod (schema check for `data/`)
 - D3.js (map projections and visualizations)
 - world-atlas (GeoJSON data)
  
@@ -100,6 +100,8 @@ This uses `gh-pages` package to deploy the `dist/` folder.
 - `build:dev`: Development-mode build
 - `preview`: Preview the production build locally
 - `lint`: Run ESLint
+- `validate-data`: Schema-check `data/` (also runs in CI)
+- `review-climate`: Ask a local Ollama model to review `data/climate.json`
 - `deploy`: Publish `dist/` to GitHub Pages (manual)
 
 ## Project Structure
@@ -113,17 +115,29 @@ travel/
 │   │   └── ...
 │   ├── hooks/            # Custom React hooks
 │   ├── lib/              # Utility functions and data loaders
+│   │   ├── data.ts       # Loads public/data/v1/, country lookups
 │   │   ├── visa.ts       # Visa data utilities
-│   │   ├── firebaseDataLoader.ts
 │   │   └── ...
 │   └── types/            # TypeScript type definitions
-├── public/
-│   └── data/             # Static data files
-│       └── visa_tidy_iso3.csv  # Visa requirements data
+├── data/                 # Source of truth, edited by hand or by scripts
+│   ├── countries.json    # Registry: iso2/iso3/numeric/name/aliases/centroid
+│   ├── climate.json      # Monthly climate per iso2 code
+│   └── visa_tidy_iso3.csv  # passport-index-dataset, synced weekly
+├── scripts/
+│   ├── build_data.ts     # Validates data/ and writes public/data/v1/ (runs in build/dev)
+│   └── visa_diff.ts      # Per-passport changelog for the weekly visa PR
 └── .github/
     └── workflows/
-        └── deploy.yml    # GitHub Actions workflow
+        ├── ci.yml        # validate-data + build on PRs
+        ├── deploy.yml    # GitHub Pages deploy
+        └── update-visa-data.yml  # Weekly passport-index sync PR
 ```
+
+## Data
+
+`data/` is the source of truth. `npm run build` and `npm run dev` validate it (zod) and write compact
+files to `public/data/v1/` (gitignored): `countries.json`, `climate.json`, and `visa/{ISO3}.json`, one per
+passport, loaded only when that passport is picked. `npm run validate-data` runs the check alone.
  
 ## Contributing
  
@@ -154,7 +168,7 @@ Guidelines:
 
 ## Data Sources
 
-- **Climate Data**: Stored in Firebase Firestore
+- **Climate Data**: `data/climate.json`, exported once from Firestore (`scripts/export_firestore.ts`)
 - **Visa Requirements**: [Passport Index Dataset](https://github.com/ilyankou/passport-index-dataset) (MIT License)
 - **Map Data**: [world-atlas](https://github.com/topojson/world-atlas) (ISC License)
  
