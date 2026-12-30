@@ -4,7 +4,8 @@ import { VisaCategory } from '@/lib/visa';
 
 export interface UseVisaDataReturn {
   loading: boolean; // the passport list is loading
-  error: string | null;
+  error: string | null; // the passport list failed, so there is nothing to pick
+  passportError: string | null; // the selected passport's file failed; the passport list stays usable
   // passport ISO3 -> destination ISO3 -> category; only passports passed to the hook are loaded
   byPassport: Record<string, Record<string, VisaCategory>>;
   // passport ISO3 -> destination ISO3 -> visa-free days, where the dataset gives them
@@ -51,7 +52,8 @@ export const useVisaData = (passportIso3?: string): UseVisaDataReturn => {
 
   return {
     loading: !registry && !registryError,
-    error: registryError ?? visaError,
+    error: registryError,
+    passportError: visaError,
     byPassport,
     daysByPassport,
     passports,

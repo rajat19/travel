@@ -1,5 +1,5 @@
 import { useState, useRef } from 'react';
-import { getCountriesData, mapCountryCode, findCountry } from '@/lib/data';
+import { getCountriesData, findCountry } from '@/lib/data';
 import { TooltipData } from '@/components/map/MapTooltip';
 import { VisaCategory } from '@/lib/visa';
 
@@ -26,19 +26,20 @@ export const useMapInteractions = (options: UseMapInteractionsOptions | string) 
     event: React.MouseEvent | React.TouchEvent, 
     countryId: string
   ) => {
-    const alpha2Code = mapCountryCode(countryId);
-    const tourismData = getCountriesData();
-    const country = tourismData.find(c => c.code === alpha2Code);
-    
-    if (!country || !country.monthlyData[selectedMonth]) return;
+    // countryId is a world-atlas numeric id (map) or an iso2 code (markers)
+    const entry = findCountry(countryId);
+    const country = getCountriesData().find(c => c.code === entry?.iso2);
+    const data = country?.monthlyData[selectedMonth];
+
+    // Visa mode needs only the country; the climate views need this month's data.
+    if (!entry || (!visaData?.selectedPassportIso3 && !data)) return;
 
     // Only update if we're hovering over a different country
     // This prevents unnecessary re-renders and position jumping
     if (lastCountryId.current === countryId) return;
-    
+
     lastCountryId.current = countryId;
-    const data = country.monthlyData[selectedMonth];
-    
+
     // Get the map container position to calculate relative coordinates
     const mapContainer = event.currentTarget.closest('.relative');
     const containerRect = mapContainer?.getBoundingClientRect();
@@ -63,25 +64,21 @@ export const useMapInteractions = (options: UseMapInteractionsOptions | string) 
     let visaRequirement: VisaCategory | undefined;
     let visaDays: number | undefined;
     if (visaData?.selectedPassportIso3) {
-      // countryId is a world-atlas numeric id (map) or an iso2 code (markers)
-      const iso3 = findCountry(countryId)?.iso3;
-      if (iso3) {
-        visaRequirement = visaData.byPassport[visaData.selectedPassportIso3]?.[iso3] || 'n/a';
-        visaDays = visaData.daysByPassport[visaData.selectedPassportIso3]?.[iso3];
-      }
+      visaRequirement = visaData.byPassport[visaData.selectedPassportIso3]?.[entry.iso3] || 'n/a';
+      visaDays = visaData.daysByPassport[visaData.selectedPassportIso3]?.[entry.iso3];
     }
-    
+
     setTooltip({
-      country: country.name,
-      avgDayTemp: data.avgDayTemp,
-      avgNightTemp: data.avgNightTemp,
-      rainfall: data.rainfall,
-      description: data.description || '',
-      bestTime: data.bestTime,
+      country: entry.name,
+      avgDayTemp: data?.avgDayTemp,
+      avgNightTemp: data?.avgNightTemp,
+      rainfall: data?.rainfall,
+      description: data?.description || '',
+      bestTime: data?.bestTime,
       x: relativeX,
       y: relativeY,
       // NEW: Pass regional data if available
-      regions: country.regions,
+      regions: country?.regions,
       selectedMonth: selectedMonth,
       // NEW: Pass visa data if available
       visaRequirement,

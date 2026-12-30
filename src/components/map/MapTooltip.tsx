@@ -5,11 +5,12 @@ import { VisaCategory } from '@/lib/visa';
 
 export interface TooltipData {
   country: string;
-  avgDayTemp: number;
-  avgNightTemp: number;
-  rainfall: number;
+  // Weather fields are missing in visa mode when the month has no climate data
+  avgDayTemp?: number;
+  avgNightTemp?: number;
+  rainfall?: number;
   description: string;
-  bestTime: 'best' | 'okay' | 'avoid';
+  bestTime?: 'best' | 'okay' | 'avoid';
   x: number;
   y: number;
   // NEW: Regional data for large countries

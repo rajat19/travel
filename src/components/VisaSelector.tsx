@@ -15,7 +15,7 @@ export const VisaSelector: React.FC<VisaSelectorProps> = ({
   selectedDestinationIso3,
   onDestinationChange,
 }) => {
-  const { loading, error, passports, iso3ToName, byPassport } = useVisaData(selectedPassportIso3);
+  const { loading, error, passportError, passports, iso3ToName, byPassport } = useVisaData(selectedPassportIso3);
   const [searchTerm, setSearchTerm] = useState('');
   const [isOpen, setIsOpen] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
@@ -175,6 +175,11 @@ export const VisaSelector: React.FC<VisaSelectorProps> = ({
                   </div>
                 </>
               )}
+            </div>
+          )}
+          {passportError && (
+            <div className="text-xs text-red-600 mt-1">
+              Couldn't load this passport's visa data ({passportError}). Pick another passport, or reload to retry.
             </div>
           )}
         </div>
