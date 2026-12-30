@@ -72,7 +72,9 @@ export const WorldMapSVG: React.FC<Props> = ({ places, fills, dimmed, selected, 
   // Reset the view on resize. Portrait phones start zoomed into the old world instead of a thin strip.
   const resetView = React.useCallback(() => {
     if (!size) return;
-    const z = zoomRef.current!.extent([[0, 0], [size.w, size.h]]).translateExtent([[0, 0], [size.w, size.h]]);
+    // Pan room beyond the edges so a country flown clear of the drawer stays there when you drag or scroll.
+    const pad = isMobile(size.w) ? size.h * 0.6 : 420;
+    const z = zoomRef.current!.extent([[0, 0], [size.w, size.h]]).translateExtent([[-pad, -pad], [size.w + pad, size.h + pad]]);
     const { top, bottom } = pads(isMobile(size.w));
     const [[, y0], [, y1]] = path.bounds(SPHERE);
     const k = isMobile(size.w) ? Math.min(3, Math.max(1, ((size.h - top - bottom) / (y1 - y0)) * 0.9)) : 1;

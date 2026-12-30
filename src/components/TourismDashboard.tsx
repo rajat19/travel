@@ -9,7 +9,11 @@ import {
 } from './map/theme';
 
 type Match = ((v: Value) => boolean) | null;
-const focusPassport = () => document.getElementById('passport')?.focus();
+const focusPassport = () => {
+  const el = document.getElementById('passport') as (HTMLSelectElement & { showPicker?: () => void }) | null;
+  el?.focus();
+  try { el?.showPicker?.(); } catch { /* not supported, or not from a user gesture */ }
+};
 
 /** Dark mode: the class is set before paint by index.html (saved choice, else the OS setting). */
 const useDarkMode = () => {
@@ -22,10 +26,13 @@ const useDarkMode = () => {
 export const TourismDashboard: React.FC = () => {
   // URL state, e.g. ?layer=best&m=3&p=IND&c=JPN, so every view is a shareable link.
   const [query, setQuery] = useSearchParams();
-  const layer: Layer = (query.get('layer') ?? '') in LAYERS ? (query.get('layer') as Layer) : 'best';
-  const m = Math.min(12, Math.max(1, Number(query.get('m')) || new Date().getMonth() + 1));
-  const passportParam = query.get('p') ?? '';
-  const selected = query.get('c') ?? '';
+  // Only known values get through: `?layer=constructor`, `?m=2.5` or `?p=ind` must not break the view.
+  const layer = (Object.keys(LAYERS) as Layer[]).find((k) => k === query.get('layer')) ?? 'best';
+  const m = Math.min(12, Math.max(1, Math.trunc(Number(query.get('m'))) || new Date().getMonth() + 1));
+  // Codes and names resolve through the registry (sync once it has loaded), so `ind`, `IND` and `India` all work.
+  const passportQuery = findCountry(query.get('p') ?? '');
+  const passport = passportQuery?.passport ? passportQuery.iso3 : '';
+  const selected = findCountry(query.get('c') ?? '')?.iso3 ?? query.get('c') ?? '';
   const update = useCallback((patch: Record<string, string | number>) => setQuery((prev) => {
     const next = new URLSearchParams(prev);
     for (const [k, v] of Object.entries(patch)) {
@@ -37,7 +44,7 @@ export const TourismDashboard: React.FC = () => {
 
   const { worldData, loading: worldLoading, error: worldError } = useWorldData();
   const { tourismData, loading: climateLoading, error: climateError } = useTourismData();
-  const visa = useVisaData(passportParam || undefined);
+  const visa = useVisaData(passport || undefined);
   const [dark, toggleDark] = useDarkMode();
   const pal = PALETTES[dark ? 'dark' : 'light'];
   const month = MONTHS[m - 1];
@@ -45,7 +52,6 @@ export const TourismDashboard: React.FC = () => {
   const passports = useMemo(() => visa.passports
     .map((iso3) => ({ iso3, iso2: findCountry(iso3)?.iso2, name: visa.iso3ToName[iso3] ?? iso3 }))
     .sort((a, b) => a.name.localeCompare(b.name)), [visa.passports, visa.iso3ToName]);
-  const passport = visa.passports.includes(passportParam) ? passportParam : '';
   const passportEntry = passports.find((p) => p.iso3 === passport);
   const passportLabel = passportEntry ? `${flag(passportEntry.iso2)} ${passportEntry.name}` : '';
   const visaMap = visa.byPassport[passport];
@@ -76,11 +82,17 @@ export const TourismDashboard: React.FC = () => {
 
   const values = useMemo(() => places.map(valueOf), [places, valueOf]);
   const fills = useMemo(() => values.map((v) => colourOf(v, layer, pal)), [values, layer, pal]);
+  // Count countries, not shapes: Australia's Ashmore and Cartier shares its key.
   const counts = useMemo(() => {
     const out = new Map<Value, number>();
-    for (const v of values) if (v !== undefined) out.set(v, (out.get(v) ?? 0) + 1);
+    const seen = new Set<string>();
+    values.forEach((v, i) => {
+      if (v === undefined || seen.has(places[i].key)) return;
+      seen.add(places[i].key);
+      out.set(v, (out.get(v) ?? 0) + 1);
+    });
     return out;
-  }, [values]);
+  }, [values, places]);
   const [spotlight, setSpotlight] = useState<Match>(null);
   const dimmed = useMemo(() => (spotlight ? values.map((v) => !spotlight(v)) : null), [spotlight, values]);
 
@@ -96,6 +108,11 @@ export const TourismDashboard: React.FC = () => {
     return () => clearTimeout(t);
   }, [playing, m, update]);
   const togglePlay = () => { if (!playing && layer === 'visa') update({ layer: 'best' }); setPlaying(!playing); };
+  // A layer switch clears the legend spotlight (its legend item may be gone) and stops play on the month-less visa layer.
+  useEffect(() => {
+    setSpotlight(null);
+    if (layer === 'visa') setPlaying(false);
+  }, [layer]);
   const setMonth = (next: number) => { setPlaying(false); update({ m: next }); };
 
   // The whole page takes the month's palette (index.css derives the dark variant).
@@ -153,19 +170,19 @@ export const TourismDashboard: React.FC = () => {
       />
       <MapLegend
         layer={layer} month={month} pal={pal} counts={counts} climateCount={tourismData.length}
-        passportLabel={passportLabel} passportError={visa.passportError} hoverValue={hover === null ? undefined : values[hover]}
+        passportLabel={passportLabel} passportError={visa.passportError} playing={playing} hoverValue={hover === null ? undefined : values[hover]}
         onSpotlight={(fn) => setSpotlight(() => fn)} onPickPassport={focusPassport}
       />
       <YearDial m={m} onMonth={setMonth} playing={playing} onTogglePlay={togglePlay} bars={dial.bars} caption={dial.caption} />
-      <WorldMapSVG
-        places={places} fills={fills} dimmed={dimmed} selected={selected} sunLat={sunLat(m)}
-        onSelect={(c) => update({ c })} onHover={setHover} tipRef={tipRef}
-      />
       <CountryDrawer
         place={place} m={m} pal={pal} passportLabel={passportLabel}
         visa={visaOf(place)}
         visaDays={place?.iso3 ? visaDays?.[place.iso3] : undefined}
-        onClose={() => update({ c: '' })} onMonth={setMonth} onPickPassport={focusPassport}
+        onClose={() => update({ c: '' })} onMonth={setMonth} passports={passports} onPassport={(p) => update({ p })}
+      />
+      <WorldMapSVG
+        places={places} fills={fills} dimmed={dimmed} selected={selected} sunLat={sunLat(m)}
+        onSelect={(c) => update({ c })} onHover={setHover} tipRef={tipRef}
       />
       <div ref={tipRef} className={`map-tip glass${hovered ? ' on' : ''}`} role="tooltip">
         {hovered && <><b>{flag(hovered.iso2)} {hovered.name}</b><span>{formatValue(values[hover!], layer)}</span></>}

@@ -24,27 +24,35 @@ export const YearDial: React.FC<Props> = ({ m, onMonth, playing, onTogglePlay, b
   rot.current += ((((i * 30 - rot.current) % 360) + 540) % 360) - 180;
   const dragging = useRef(false);
 
-  const toMonth = (e: React.PointerEvent<HTMLDivElement>) => {
+  const polar = (e: React.PointerEvent<HTMLDivElement>) => {
     const b = e.currentTarget.getBoundingClientRect();
-    const a = Math.atan2(e.clientX - (b.left + b.width / 2), -(e.clientY - (b.top + b.height / 2)));
-    return (Math.round(((a + 2 * Math.PI) % (2 * Math.PI)) / SEG) % 12) + 1;
+    const x = e.clientX - (b.left + b.width / 2), y = e.clientY - (b.top + b.height / 2);
+    return { r: (Math.hypot(x, y) / (b.width / 2)) * R, month: (Math.round(((Math.atan2(x, -y) + 2 * Math.PI) % (2 * Math.PI)) / SEG) % 12) + 1 };
   };
   const progress = `M${pt(TRACK, 0)}A${TRACK},${TRACK} 0 ${i > 6 ? 1 : 0} 1 ${pt(TRACK, i * SEG + 0.001)}`;
 
   return (
     <div
       className="dial glass"
-      role="slider" tabIndex={0} aria-label="Month of the year"
-      aria-valuemin={1} aria-valuemax={12} aria-valuenow={m} aria-valuetext={MONTHS[i]}
-      onPointerDown={(e) => { dragging.current = true; e.currentTarget.setPointerCapture(e.pointerId); onMonth(toMonth(e)); }}
-      onPointerMove={(e) => { if (dragging.current) { const next = toMonth(e); if (next !== m) onMonth(next); } }}
-      onPointerUp={() => { dragging.current = false; }}
-      onKeyDown={(e) => {
-        const d = ({ ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 } as Record<string, number>)[e.key];
-        if (d) { e.preventDefault(); e.stopPropagation(); onMonth(((i + d + 12) % 12) + 1); }
+      onPointerDown={(e) => {
+        const p = polar(e);
+        if (p.r < TRACK - 16) return; // the centre text and play button are not part of the ring
+        dragging.current = true;
+        onMonth(p.month);
+        e.currentTarget.setPointerCapture(e.pointerId);
       }}
+      onPointerMove={(e) => { if (dragging.current) { const next = polar(e).month; if (next !== m) onMonth(next); } }}
+      onPointerUp={() => { dragging.current = false; }}
     >
-      <svg viewBox={`${-R} ${-R} ${2 * R} ${2 * R}`} aria-hidden="true">
+      <svg
+        viewBox={`${-R} ${-R} ${2 * R} ${2 * R}`}
+        role="slider" tabIndex={0} aria-label="Month of the year"
+        aria-valuemin={1} aria-valuemax={12} aria-valuenow={m} aria-valuetext={MONTHS[i]}
+        onKeyDown={(e) => {
+          const d = ({ ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 } as Record<string, number>)[e.key];
+          if (d) { e.preventDefault(); e.stopPropagation(); onMonth(((i + d + 12) % 12) + 1); }
+        }}
+      >
         {bars.map((b, j) => (
           <path key={j} className="bar" fill={b.fill} d={sector(BAR0, BAR0 + Math.max(3, b.len * BARMAX), j * SEG - SEG / 2 + 0.03, j * SEG + SEG / 2 - 0.03)} />
         ))}
@@ -60,8 +68,7 @@ export const YearDial: React.FC<Props> = ({ m, onMonth, playing, onTogglePlay, b
         <text className="cm" y={-2}>{MONTHS[i]}</text>
         <text className="hemi" y={16}>N {SEASON[i]} · S {OPPOSITE[SEASON[i]]}</text>
       </svg>
-      <button type="button" className="dial-play" aria-label={playing ? 'Pause' : 'Play the year'} aria-pressed={playing}
-        onPointerDown={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()} onClick={onTogglePlay}>
+      <button type="button" className="dial-play" aria-label={playing ? 'Pause' : 'Play the year'} aria-pressed={playing} onClick={onTogglePlay}>
         {playing ? <Pause size={14} /> : <Play size={14} />}
       </button>
     </div>

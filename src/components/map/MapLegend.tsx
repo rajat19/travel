@@ -11,6 +11,7 @@ interface Props {
   climateCount: number;
   passportLabel: string; // '' until a passport is chosen
   passportError: string | null; // the chosen passport's visa file failed; the picker still works
+  playing: boolean; // quiet the live region while the year plays
   hoverValue: Value;
   onSpotlight: (match: Match) => void;
   onPickPassport: () => void;
@@ -18,7 +19,7 @@ interface Props {
 
 const TITLES: Record<Layer, string> = { temp: 'Daytime warmth', rain: 'Rainfall', best: 'Best time to go', visa: 'Visa access' };
 
-export const MapLegend: React.FC<Props> = ({ layer, month, pal, counts, climateCount, passportLabel, passportError, hoverValue, onSpotlight, onPickPassport }) => {
+export const MapLegend: React.FC<Props> = ({ layer, month, pal, counts, climateCount, passportLabel, passportError, playing, hoverValue, onSpotlight, onPickPassport }) => {
   const [scrub, setScrub] = useState<number | null>(null);
   const continuous = layer === 'temp' || layer === 'rain';
   let body: React.ReactNode;
@@ -76,7 +77,7 @@ export const MapLegend: React.FC<Props> = ({ layer, month, pal, counts, climateC
   }
 
   return (
-    <section className="legend glass" aria-live="polite">
+    <section className="legend glass" aria-live={playing ? 'off' : 'polite'}>
       <h3>{TITLES[layer]}{layer === 'visa' ? '' : ` · ${month}`}</h3>
       {body}
       {note && <p className="lg-note">{note} · <a href="https://github.com/rajat19/travel">GitHub</a></p>}

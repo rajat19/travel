@@ -1,7 +1,8 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import type { CountryData } from '@/types';
 import { BEST_LABEL, MONTHS, Palette, Place, VISA_LABEL, VisaKind, bestMonths, flag } from './theme';
+import { PassportOption, PassportSelect } from './CommandBar';
 
 interface Props {
   place?: Place;
@@ -12,7 +13,8 @@ interface Props {
   visaDays?: number;
   onClose: () => void;
   onMonth: (m: number) => void;
-  onPickPassport: () => void;
+  passports: PassportOption[];
+  onPassport: (iso3: string) => void;
 }
 
 const W = 320, H = 150, L = 26, R = 28, T = 10, B = 30;
@@ -52,12 +54,26 @@ const MiniChart: React.FC<{ c: CountryData; m: number; pal: Palette; onMonth: (m
   );
 };
 
-export const CountryDrawer: React.FC<Props> = ({ place: current, m, pal, passportLabel, visa, visaDays, onClose, onMonth, onPickPassport }) => {
+export const CountryDrawer: React.FC<Props> = ({ place: current, m, pal, passportLabel, visa, visaDays, onClose, onMonth, passports, onPassport }) => {
   const [tall, setTall] = useState(false);
   // Keep the last country rendered while the drawer slides out.
   const last = useRef(current);
   if (current) last.current = current;
   const place = last.current;
+  // Move focus into the drawer when a country opens, and back to where it came from when it closes.
+  const heading = useRef<HTMLHeadingElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
+  const key = current?.key;
+  useEffect(() => {
+    if (key) {
+      const active = document.activeElement as HTMLElement | null;
+      if (!active?.closest('.drawer')) opener.current = active;
+      heading.current?.focus({ preventScroll: true });
+    } else if (opener.current) {
+      opener.current.focus({ preventScroll: true });
+      opener.current = null;
+    }
+  }, [key]);
   const month = MONTHS[m - 1];
   const c = place?.climate;
   const d = c?.monthlyData[month];
@@ -69,7 +85,7 @@ export const CountryDrawer: React.FC<Props> = ({ place: current, m, pal, passpor
           <header>
             <span className="flag">{flag(place.iso2)}</span>
             <div>
-              <h2>{place.name}</h2>
+              <h2 ref={heading} tabIndex={-1}>{place.name}</h2>
               {c && <p className="sub">Best months: <b>{bestMonths(c)}</b></p>}
             </div>
             <button type="button" className="close" onClick={onClose} aria-label="Close"><X size={20} /></button>
@@ -110,7 +126,10 @@ export const CountryDrawer: React.FC<Props> = ({ place: current, m, pal, passpor
             <p className="eyebrow">Getting in</p>
             <div className="visa-line">
               {!passportLabel ? (
-                <button type="button" className="link-btn" onClick={onPickPassport}>Set your passport to see entry rules →</button>
+                <label className="passport">
+                  <span>Your passport, for entry rules</span>
+                  <PassportSelect id="drawer-passport" passport="" passports={passports} onPassport={onPassport} />
+                </label>
               ) : visa === 'home' ? (
                 <span><b>Home turf.</b> This is your passport country.</span>
               ) : (

@@ -2,15 +2,25 @@ import React from 'react';
 import { Moon, Sun } from 'lucide-react';
 import { LAYERS, Layer, flag } from './theme';
 
+export type PassportOption = { iso3: string; iso2?: string; name: string };
+
 interface Props {
   layer: Layer;
   onLayer: (layer: Layer) => void;
   passport: string;
-  passports: { iso3: string; iso2?: string; name: string }[];
+  passports: PassportOption[];
   onPassport: (iso3: string) => void;
   dark: boolean;
   onToggleDark: () => void;
 }
+
+/** Native select: keyboard type-ahead and the phone's own picker for free. */
+export const PassportSelect: React.FC<{ id: string; passport: string; passports: PassportOption[]; onPassport: (iso3: string) => void }> = ({ id, passport, passports, onPassport }) => (
+  <select id={id} value={passport} onChange={(e) => onPassport(e.target.value)} aria-label="Your passport">
+    <option value="">Choose…</option>
+    {passports.map((p) => <option key={p.iso3} value={p.iso3}>{flag(p.iso2)} {p.name}</option>)}
+  </select>
+);
 
 /** The one floating command bar: Layer · Passport (the month lives on the year dial). */
 export const CommandBar: React.FC<Props> = ({ layer, onLayer, passport, passports, onPassport, dark, onToggleDark }) => (
@@ -23,13 +33,10 @@ export const CommandBar: React.FC<Props> = ({ layer, onLayer, passport, passport
     </div>
     <label className="passport">
       <span>Passport</span>
-      <select id="passport" value={passport} onChange={(e) => onPassport(e.target.value)} aria-label="Your passport">
-        <option value="">Choose…</option>
-        {passports.map((p) => <option key={p.iso3} value={p.iso3}>{flag(p.iso2)} {p.name}</option>)}
-      </select>
+      <PassportSelect id="passport" passport={passport} passports={passports} onPassport={onPassport} />
     </label>
     {/* Reserved for the where-to-go finder (epic #1). */}
-    <button type="button" className="finder" disabled title="Coming soon: tell us what you want, we find where and when">
+    <button type="button" className="finder" disabled aria-label="Where should I go? (coming soon)" title="Coming soon: tell us what you want, we find where and when">
       ✦ <span>Where should I go?</span>
     </button>
     <button type="button" className="icon-btn" onClick={onToggleDark} aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}>

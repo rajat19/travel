@@ -78,7 +78,7 @@
   .sunline { fill: none; stroke: var(--s-accent); stroke-width: 1.6; stroke-dasharray: 2 5; stroke-linecap: round; vector-effect: non-scaling-stroke; transition: d .9s ease; pointer-events: none; }
   .sunlabel { font: 600 calc(11px / var(--k, 1)) theme('fontFamily.sans'); fill: var(--s-accent); letter-spacing: .08em; pointer-events: none; }
   .zoomctl { position: fixed; right: 20px; top: 40%; display: flex; flex-direction: column; gap: 4px; z-index: 5; }
-  .drawer-open .zoomctl { opacity: 0; pointer-events: none; }
+  .drawer-open .zoomctl { visibility: hidden; }
   .zoomctl button { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 12px; }
   .map-tip { position: fixed; left: 0; top: 0; z-index: 30; display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 12px;
     pointer-events: none; opacity: 0; transition: opacity .15s; font-size: 13px; }
@@ -116,8 +116,8 @@
   .lg-items li:hover, .lg-items li:focus { background: color-mix(in srgb, var(--s-ink) 8%, transparent); outline: none; }
   .lg-items i { width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--panel-border); }
   .dark .lg-items i { box-shadow: 0 0 6px currentColor; }
-  .lg-items em { margin-left: auto; font-style: normal; opacity: .6; font-variant-numeric: tabular-nums; }
-  .lg-note { margin: 8px 0 0; font-size: 12px; opacity: .75; }
+  .lg-items em { margin-left: auto; font-style: normal; opacity: .8; font-variant-numeric: tabular-nums; }
+  .lg-note { margin: 8px 0 0; font-size: 12px; opacity: .85; }
   .lg-error { margin: 0; font-size: 13px; color: #b2182b; }
   .dark .lg-error { color: #ff9da0; }
   .lg-note a { text-decoration: underline; text-underline-offset: 2px; }
@@ -126,25 +126,28 @@
   .dial { position: fixed; z-index: 6; right: 24px; bottom: 24px; width: 248px; height: 248px; border-radius: 50%; touch-action: none; user-select: none; transition: right .4s cubic-bezier(.2, .8, .2, 1); }
   .drawer-open .dial { right: 420px; }
   .dial svg { width: 100%; height: 100%; display: block; overflow: visible; cursor: grab; }
+  .dial svg:focus-visible { outline: 2px solid var(--s-accent); outline-offset: 2px; border-radius: 50%; }
   .dial .bar { transition: d .6s ease, fill .6s ease; }
   .dial .track { fill: none; stroke: color-mix(in srgb, var(--s-ink) 10%, transparent); stroke-width: 20; }
   .dial .progress { fill: none; stroke: var(--s-accent); stroke-width: 20; stroke-linecap: round; opacity: .22; }
-  .dial .mlabel { font: 600 10px theme('fontFamily.sans'); fill: var(--s-ink); opacity: .55; text-anchor: middle; dominant-baseline: central; }
+  .dial .mlabel { font: 600 10px theme('fontFamily.sans'); fill: var(--s-ink); opacity: .8; text-anchor: middle; dominant-baseline: central; }
   .dial .hand { transition: transform .6s cubic-bezier(.3, .7, .2, 1); }
   .dial .knob { fill: var(--s-accent); stroke: #fff; stroke-width: 2.5; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .25)); }
   .dial .kl { font: 700 12px theme('fontFamily.sans'); fill: #fff; text-anchor: middle; dominant-baseline: central;
     transform-box: fill-box; transform-origin: center; transition: transform .6s cubic-bezier(.3, .7, .2, 1); }
   .dark .dial .kl { fill: #061024; }
-  .dial .cap { font: 600 9px theme('fontFamily.sans'); fill: var(--s-ink); opacity: .55; text-anchor: middle; letter-spacing: .1em; text-transform: uppercase; }
+  .dial .cap { font: 600 9px theme('fontFamily.sans'); fill: var(--s-ink); opacity: .8; text-anchor: middle; letter-spacing: .1em; text-transform: uppercase; }
   .dial .cm { font: 500 23px theme('fontFamily.display'); fill: var(--s-ink); text-anchor: middle; }
-  .dial .hemi { font: 500 10px theme('fontFamily.sans'); fill: var(--s-ink); opacity: .7; text-anchor: middle; }
+  .dial .hemi { font: 500 10px theme('fontFamily.sans'); fill: var(--s-ink); opacity: .85; text-anchor: middle; }
   .dial-play { position: absolute; left: 50%; top: 50%; width: 28px; height: 28px; margin: 24px 0 0 -14px; display: grid; place-items: center;
     border: 0; border-radius: 50%; background: var(--s-ink); color: var(--s-a); }
 
   /* Drawer: right panel on desktop, bottom sheet on phones */
   .drawer { position: fixed; z-index: 20; top: 84px; right: 16px; bottom: 16px; width: 380px; overflow: auto; border-radius: 24px;
-    transform: translateX(calc(100% + 32px)); transition: transform .4s cubic-bezier(.2, .8, .2, 1), height .3s; }
-  .drawer.open { transform: none; }
+    transform: translateX(calc(100% + 32px)); visibility: hidden;
+    transition: transform .4s cubic-bezier(.2, .8, .2, 1), height .3s, visibility 0s linear .4s; }
+  /* Hidden (not just off-screen) while closed, so Tab and screen readers skip it; it hides after sliding out. */
+  .drawer.open { transform: none; visibility: visible; transition-delay: 0s; }
   .drawer-body { padding: 18px 20px 24px; }
   .drawer-body header { display: flex; align-items: flex-start; gap: 12px; }
   .drawer-body header > div { flex: 1; }
@@ -154,7 +157,7 @@
   .dark .drawer-body .sub b { color: var(--s-accent); }
   .drawer-body .close { border: 0; background: none; padding: 4px; color: inherit; }
   .drawer-body section { margin-top: 18px; }
-  .eyebrow { margin: 0 0 6px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; opacity: .7; }
+  .eyebrow { margin: 0 0 6px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; opacity: .8; }
   .big { margin: 0; display: flex; align-items: baseline; gap: 8px; }
   .big span { font-family: theme('fontFamily.display'); font-weight: 300; font-size: 58px; line-height: 1; letter-spacing: -.03em; color: var(--s-accent); }
   .facts { display: flex; gap: 10px; align-items: center; margin: 6px 0; }
@@ -189,7 +192,10 @@
     border-bottom: 1px solid color-mix(in srgb, var(--s-ink) 8%, transparent); }
   .region small { display: block; font-size: 11px; opacity: .7; }
   .visa-line { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-  .visa-line small { width: 100%; opacity: .75; }
+  .visa-line small { width: 100%; opacity: .85; }
+  .visa-line .passport { flex-direction: column; align-items: flex-start; width: 100%; }
+  .visa-line .passport span { display: block; }
+  .visa-line .passport select { max-width: none; width: 100%; }
   .grip { display: none; }
 
   @media (max-width: 1280px) {
@@ -199,6 +205,10 @@
     .brand { display: none; }
     .cmdbar { gap: 8px; padding-left: 10px; }
     .seg button { padding: 7px 8px; }
+  }
+  /* Tablets and landscape phones: with the drawer open there is no room for the dial beside the legend. */
+  @media (max-width: 1000px) {
+    .drawer-open .dial { visibility: hidden; }
   }
   @media (max-width: 720px) {
     .cmdbar { top: auto; bottom: 0; left: 0; right: 0; transform: none; flex-wrap: wrap; gap: 8px; border-radius: 22px 22px 0 0;
@@ -216,7 +226,7 @@
     .lg-items em { display: none; }
     .zoomctl { display: none; }
     .dial { width: 150px; height: 150px; right: 10px; bottom: 120px; }
-    .drawer-open .dial { right: 10px; opacity: 0; pointer-events: none; }
+    .drawer-open .dial { right: 10px; visibility: hidden; }
     .dial .hemi, .dial .cap { display: none; }
     .dial .cm { font-size: 30px; }
     .dial-play { width: 22px; height: 22px; margin: 8px 0 0 -11px; }
