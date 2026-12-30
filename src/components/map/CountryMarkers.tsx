@@ -5,7 +5,7 @@ import {
 } from '@/lib';
 import { useTourismData } from '@/hooks';
 import { GeoProjection } from 'd3-geo';
-import { VisaCategory, getVisaColor, ISO2_TO_ISO3 } from '@/lib/visa';
+import { VisaCategory, getVisaColor } from '@/lib/visa';
 
 interface CountryMarkersProps {
   selectedMonth: string;
@@ -50,8 +50,8 @@ export const CountryMarkers: React.FC<CountryMarkersProps> = ({
         // Determine color based on category
         let color: string;
         if (selectedCategory === 'visa' && visaData?.selectedPassportIso3) {
-          // Get ISO3 code - try from Firebase data first, then fallback to ISO2→ISO3 mapping
-          const iso3 = country.alternativeCodes?.alpha3 || ISO2_TO_ISO3[country.code];
+          // ISO3 comes from the countries registry
+          const iso3 = country.alternativeCodes?.alpha3;
           
           if (!iso3) {
             // No ISO3 mapping available at all

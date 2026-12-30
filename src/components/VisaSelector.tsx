@@ -15,7 +15,7 @@ export const VisaSelector: React.FC<VisaSelectorProps> = ({
   selectedDestinationIso3,
   onDestinationChange,
 }) => {
-  const { loading, error, passports, iso3ToName, byPassport } = useVisaData();
+  const { loading, error, passportError, passports, iso3ToName, byPassport } = useVisaData(selectedPassportIso3);
   const [searchTerm, setSearchTerm] = useState('');
   const [isOpen, setIsOpen] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
@@ -63,14 +63,13 @@ export const VisaSelector: React.FC<VisaSelectorProps> = ({
   const selectedName = selectedPassportIso3 ? (iso3ToName[selectedPassportIso3] || selectedPassportIso3) : '';
   const selectedDestName = selectedDestinationIso3 ? (iso3ToName[selectedDestinationIso3] || selectedDestinationIso3) : '';
 
-  // Get visa requirement if both countries selected
+  // Get visa requirement if both countries selected and the passport's file has loaded
+  const visaMap = byPassport[selectedPassportIso3];
   const visaRequirement = useMemo(() => {
-    if (selectedPassportIso3 && selectedDestinationIso3) {
-      const visaMap = byPassport[selectedPassportIso3] || {};
-      return visaMap[selectedDestinationIso3] || 'n/a';
-    }
-    return null;
-  }, [selectedPassportIso3, selectedDestinationIso3, byPassport]);
+    if (!visaMap || !selectedDestinationIso3) return null;
+    return visaMap[selectedDestinationIso3] || 'n/a';
+  }, [selectedDestinationIso3, visaMap]);
+  const visaPending = !!(selectedPassportIso3 && selectedDestinationIso3 && !visaMap && !passportError);
 
   const getVisaText = (requirement: string): string => {
     switch (requirement) {
@@ -177,6 +176,11 @@ export const VisaSelector: React.FC<VisaSelectorProps> = ({
               )}
             </div>
           )}
+          {passportError && (
+            <div className="text-xs text-red-600 mt-1">
+              Couldn't load this passport's visa data ({passportError}). Pick another passport, or reload to retry.
+            </div>
+          )}
         </div>
 
         {/* Destination Country Selector */}
@@ -254,6 +258,9 @@ export const VisaSelector: React.FC<VisaSelectorProps> = ({
         )}
 
         {/* Visa Requirement Display */}
+        {visaPending && (
+          <div className="mt-3 text-xs text-muted-foreground">Loading visa data…</div>
+        )}
         {visaRequirement && selectedPassportIso3 && selectedDestinationIso3 && (
           <div 
             className="mt-3 p-3 rounded-lg text-white"

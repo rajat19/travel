@@ -1,5 +1,5 @@
 import React from 'react';
-import { DataCategory } from '@/lib/firebaseDataLoader';
+import { DataCategory } from '@/lib/data';
 
 interface MapInfoProps {
   selectedMonth: string;

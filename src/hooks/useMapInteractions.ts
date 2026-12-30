@@ -1,5 +1,5 @@
 import { useState, useRef } from 'react';
-import { getCountriesData, mapCountryCode } from '@/lib/firebaseDataLoader';
+import { getCountriesData, findCountry } from '@/lib/data';
 import { TooltipData } from '@/components/map/MapTooltip';
 import { VisaCategory } from '@/lib/visa';
 
@@ -9,7 +9,7 @@ interface UseMapInteractionsOptions {
     byPassport: Record<string, Record<string, VisaCategory>>;
     selectedPassportIso3?: string;
     passportCountryName?: string;
-    numericToIso3: Record<string, string>;
+    daysByPassport: Record<string, Record<string, number>>;
   };
 }
 
@@ -18,7 +18,7 @@ export const useMapInteractions = (options: UseMapInteractionsOptions | string) 
   const selectedMonth = typeof options === 'string' ? options : options.selectedMonth;
   const visaData = typeof options === 'string' ? undefined : options.visaData;
   
-  const [tooltip, setTooltip] = useState<TooltipData | null>(null);
+  const [tooltip, setTooltip] = useState<(TooltipData & { iso3: string }) | null>(null);
   const lastCountryId = useRef<string | null>(null);
   const touchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -26,19 +26,20 @@ export const useMapInteractions = (options: UseMapInteractionsOptions | string) 
     event: React.MouseEvent | React.TouchEvent, 
     countryId: string
   ) => {
-    const alpha2Code = mapCountryCode(countryId);
-    const tourismData = getCountriesData();
-    const country = tourismData.find(c => c.code === alpha2Code);
-    
-    if (!country || !country.monthlyData[selectedMonth]) return;
+    // countryId is a world-atlas numeric id (map) or an iso2 code (markers)
+    const entry = findCountry(countryId);
+    const country = getCountriesData().find(c => c.code === entry?.iso2);
+    const data = country?.monthlyData[selectedMonth];
+
+    // Visa mode needs only the country; the climate views need this month's data.
+    if (!entry || (!visaData?.selectedPassportIso3 && !data)) return;
 
     // Only update if we're hovering over a different country
     // This prevents unnecessary re-renders and position jumping
     if (lastCountryId.current === countryId) return;
-    
+
     lastCountryId.current = countryId;
-    const data = country.monthlyData[selectedMonth];
-    
+
     // Get the map container position to calculate relative coordinates
     const mapContainer = event.currentTarget.closest('.relative');
     const containerRect = mapContainer?.getBoundingClientRect();
@@ -58,39 +59,31 @@ export const useMapInteractions = (options: UseMapInteractionsOptions | string) 
     
     const relativeX = containerRect ? clientX - containerRect.left : clientX;
     const relativeY = containerRect ? clientY - containerRect.top : clientY;
-    
-    // Get visa requirement if in visa mode
-    let visaRequirement: VisaCategory | undefined;
-    if (visaData?.selectedPassportIso3) {
-      // Try to get ISO3 for the hovered country
-      const iso3Prop = mapCountryCode(countryId); // This might not give ISO3, so we need to check
-      // For better matching, check if we can get ISO3 from numeric ID
-      const numericId = String(countryId);
-      const iso3 = visaData.numericToIso3[numericId] || iso3Prop;
-      
-      if (iso3) {
-        const visaMap = visaData.byPassport[visaData.selectedPassportIso3] || {};
-        visaRequirement = visaMap[iso3] || 'n/a';
-      }
-    }
-    
+
     setTooltip({
-      country: country.name,
-      avgDayTemp: data.avgDayTemp,
-      avgNightTemp: data.avgNightTemp,
-      rainfall: data.rainfall,
-      description: data.description || '',
-      bestTime: data.bestTime,
+      iso3: entry.iso3,
+      country: entry.name,
+      avgDayTemp: data?.avgDayTemp,
+      avgNightTemp: data?.avgNightTemp,
+      rainfall: data?.rainfall,
+      description: data?.description || '',
+      bestTime: data?.bestTime,
       x: relativeX,
       y: relativeY,
       // NEW: Pass regional data if available
-      regions: country.regions,
+      regions: country?.regions,
       selectedMonth: selectedMonth,
-      // NEW: Pass visa data if available
-      visaRequirement,
-      passportCountry: visaData?.passportCountryName,
     });
   };
+
+  // Visa fields are derived on every render, so an open tooltip updates when the passport file arrives.
+  const passport = visaData?.selectedPassportIso3;
+  const shownTooltip: TooltipData | null = tooltip && passport ? {
+    ...tooltip,
+    visaRequirement: visaData.byPassport[passport]?.[tooltip.iso3] || 'n/a',
+    visaDays: visaData.daysByPassport[passport]?.[tooltip.iso3],
+    passportCountry: visaData.passportCountryName,
+  } : tooltip;
 
   const handleCountryLeave = () => {
     // Clear any existing timeout
@@ -121,7 +114,7 @@ export const useMapInteractions = (options: UseMapInteractionsOptions | string) 
   };
 
   return {
-    tooltip,
+    tooltip: shownTooltip,
     handleCountryHover,
     handleCountryLeave,
     handleTouchStart,
