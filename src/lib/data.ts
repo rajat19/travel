@@ -29,14 +29,14 @@ export const MONTHS = [
   'July', 'August', 'September', 'October', 'November', 'December',
 ];
 
-const getJson = async <T>(path: string): Promise<T> => {
+export const getJson = async <T>(path: string): Promise<T> => {
   const res = await fetch(`${import.meta.env.BASE_URL}data/v1/${path}`);
   if (!res.ok) throw new Error(`Failed to load ${path} (HTTP ${res.status})`);
   return res.json().catch(() => { throw new Error(`Failed to load ${path} (not valid JSON)`); });
 };
 
 /** Memoise a loader; forget a failed attempt so the next call retries. */
-const once = <T>(load: () => Promise<T>) => {
+export const once = <T>(load: () => Promise<T>) => {
   let p: Promise<T> | null = null;
   return () => (p ??= load().catch(e => { p = null; throw e; }));
 };

@@ -29,15 +29,18 @@ jobs:
       # Fails on new country codes or requirement values, so nothing unreadable reaches a PR.
       - run: npm run validate-data
 
+      # Also adds this run's changes to data/visa_changes.json, the app's "What changed recently" feed.
       - name: Summarise changes per passport
-        run: node --import tsx scripts/visa_diff.ts "$RUNNER_TEMP/old.csv" data/visa_tidy_iso3.csv > "$RUNNER_TEMP/body.md"
+        run: node --import tsx scripts/visa_diff.ts "$RUNNER_TEMP/old.csv" data/visa_tidy_iso3.csv --changes data/visa_changes.json > "$RUNNER_TEMP/body.md"
 
       # Opens or updates one PR; does nothing when the CSV is unchanged.
       - uses: peter-evans/create-pull-request@22a9089034f40e5a961c8808d113e2c98fb63676 # v7.0.11
         with:
           branch: data/visa-update
           delete-branch: true
-          add-paths: data/visa_tidy_iso3.csv
+          add-paths: |
+            data/visa_tidy_iso3.csv
+            data/visa_changes.json
           commit-message: update visa data from passport-index-dataset
           title: Update visa data from passport-index-dataset
           body-path: ${{ runner.temp }}/body.md
