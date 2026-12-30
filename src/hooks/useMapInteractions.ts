@@ -18,7 +18,7 @@ export const useMapInteractions = (options: UseMapInteractionsOptions | string) 
   const selectedMonth = typeof options === 'string' ? options : options.selectedMonth;
   const visaData = typeof options === 'string' ? undefined : options.visaData;
   
-  const [tooltip, setTooltip] = useState<TooltipData | null>(null);
+  const [tooltip, setTooltip] = useState<(TooltipData & { iso3: string }) | null>(null);
   const lastCountryId = useRef<string | null>(null);
   const touchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -59,16 +59,9 @@ export const useMapInteractions = (options: UseMapInteractionsOptions | string) 
     
     const relativeX = containerRect ? clientX - containerRect.left : clientX;
     const relativeY = containerRect ? clientY - containerRect.top : clientY;
-    
-    // Get visa requirement if in visa mode
-    let visaRequirement: VisaCategory | undefined;
-    let visaDays: number | undefined;
-    if (visaData?.selectedPassportIso3) {
-      visaRequirement = visaData.byPassport[visaData.selectedPassportIso3]?.[entry.iso3] || 'n/a';
-      visaDays = visaData.daysByPassport[visaData.selectedPassportIso3]?.[entry.iso3];
-    }
 
     setTooltip({
+      iso3: entry.iso3,
       country: entry.name,
       avgDayTemp: data?.avgDayTemp,
       avgNightTemp: data?.avgNightTemp,
@@ -80,12 +73,17 @@ export const useMapInteractions = (options: UseMapInteractionsOptions | string) 
       // NEW: Pass regional data if available
       regions: country?.regions,
       selectedMonth: selectedMonth,
-      // NEW: Pass visa data if available
-      visaRequirement,
-      visaDays,
-      passportCountry: visaData?.passportCountryName,
     });
   };
+
+  // Visa fields are derived on every render, so an open tooltip updates when the passport file arrives.
+  const passport = visaData?.selectedPassportIso3;
+  const shownTooltip: TooltipData | null = tooltip && passport ? {
+    ...tooltip,
+    visaRequirement: visaData.byPassport[passport]?.[tooltip.iso3] || 'n/a',
+    visaDays: visaData.daysByPassport[passport]?.[tooltip.iso3],
+    passportCountry: visaData.passportCountryName,
+  } : tooltip;
 
   const handleCountryLeave = () => {
     // Clear any existing timeout
@@ -116,7 +114,7 @@ export const useMapInteractions = (options: UseMapInteractionsOptions | string) 
   };
 
   return {
-    tooltip,
+    tooltip: shownTooltip,
     handleCountryHover,
     handleCountryLeave,
     handleTouchStart,

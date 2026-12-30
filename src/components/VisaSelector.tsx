@@ -63,14 +63,13 @@ export const VisaSelector: React.FC<VisaSelectorProps> = ({
   const selectedName = selectedPassportIso3 ? (iso3ToName[selectedPassportIso3] || selectedPassportIso3) : '';
   const selectedDestName = selectedDestinationIso3 ? (iso3ToName[selectedDestinationIso3] || selectedDestinationIso3) : '';
 
-  // Get visa requirement if both countries selected
+  // Get visa requirement if both countries selected and the passport's file has loaded
+  const visaMap = byPassport[selectedPassportIso3];
   const visaRequirement = useMemo(() => {
-    if (selectedPassportIso3 && selectedDestinationIso3) {
-      const visaMap = byPassport[selectedPassportIso3] || {};
-      return visaMap[selectedDestinationIso3] || 'n/a';
-    }
-    return null;
-  }, [selectedPassportIso3, selectedDestinationIso3, byPassport]);
+    if (!visaMap || !selectedDestinationIso3) return null;
+    return visaMap[selectedDestinationIso3] || 'n/a';
+  }, [selectedDestinationIso3, visaMap]);
+  const visaPending = !!(selectedPassportIso3 && selectedDestinationIso3 && !visaMap && !passportError);
 
   const getVisaText = (requirement: string): string => {
     switch (requirement) {
@@ -259,6 +258,9 @@ export const VisaSelector: React.FC<VisaSelectorProps> = ({
         )}
 
         {/* Visa Requirement Display */}
+        {visaPending && (
+          <div className="mt-3 text-xs text-muted-foreground">Loading visa data…</div>
+        )}
         {visaRequirement && selectedPassportIso3 && selectedDestinationIso3 && (
           <div 
             className="mt-3 p-3 rounded-lg text-white"
