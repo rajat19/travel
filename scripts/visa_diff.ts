@@ -21,6 +21,7 @@ const show = (f: VisaFile | undefined, dest: string) => {
   return f.days[dest] ? `${LABEL[req]} (${f.days[dest]}d)` : LABEL[req];
 };
 
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const sections: string[] = [];
 let total = 0;
 const byCode = (a: string, b: string) => a.localeCompare(b);
@@ -32,11 +33,11 @@ for (const p of [...new Set([...before.keys(), ...after.keys()])].sort(byCode)) 
     .map(d => `- ${d} ${name.get(d) ?? ''}: ${show(b, d)} → **${show(a, d)}**`);
   if (!lines.length) continue;
   total += lines.length;
-  sections.push(`<details><summary><b>${p}</b> ${name.get(p) ?? ''}: ${lines.length} change${lines.length > 1 ? 's' : ''}</summary>\n\n${lines.join('\n')}\n</details>`);
+  sections.push(`<details><summary><b>${p}</b> ${name.get(p) ?? ''}: ${plural(lines.length, 'change')}</summary>\n\n${lines.join('\n')}\n</details>`);
 }
 
 let body = `Weekly sync with [ilyankou/passport-index-dataset](https://github.com/ilyankou/passport-index-dataset).\n\n` +
-  (total ? `**${total} changes across ${sections.length} passports.**\n\n${sections.join('\n')}` : 'No requirement changes.');
+  (total ? `**${plural(total, 'change')} across ${plural(sections.length, 'passport')}.**\n\n${sections.join('\n')}` : 'No requirement changes.');
 const LIMIT = 60_000; // GitHub caps PR bodies at 65,536 characters
 if (body.length > LIMIT) body = body.slice(0, body.lastIndexOf('\n<details>', LIMIT)) + '\n\n…truncated; see the CSV diff.';
 console.log(body);

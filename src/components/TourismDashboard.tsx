@@ -56,6 +56,7 @@ export const TourismDashboard: React.FC = () => {
   const passportLabel = passportEntry ? `${flag(passportEntry.iso2)} ${passportEntry.name}` : '';
   const visaMap = visa.byPassport[passport];
   const visaDays = visa.daysByPassport[passport];
+  const visaLoading = !!passport && !visaMap && !visa.passportError; // don't show "No data" while the file loads
 
   // Join each map shape to the registry and its climate (registry lookups work once the climate has loaded).
   const places = useMemo<Place[]>(() => {
@@ -170,13 +171,13 @@ export const TourismDashboard: React.FC = () => {
       />
       <MapLegend
         layer={layer} month={month} pal={pal} counts={counts} climateCount={tourismData.length}
-        passportLabel={passportLabel} passportError={visa.passportError} playing={playing} hoverValue={hover === null ? undefined : values[hover]}
+        passportLabel={passportLabel} passportError={visa.passportError} visaLoading={visaLoading} playing={playing} hoverValue={hover === null ? undefined : values[hover]}
         onSpotlight={(fn) => setSpotlight(() => fn)} onPickPassport={focusPassport}
       />
       <YearDial m={m} onMonth={setMonth} playing={playing} onTogglePlay={togglePlay} bars={dial.bars} caption={dial.caption} />
       <CountryDrawer
         place={place} m={m} pal={pal} passportLabel={passportLabel}
-        visa={visaOf(place)}
+        visa={visaOf(place)} visaLoading={visaLoading}
         visaDays={place?.iso3 ? visaDays?.[place.iso3] : undefined}
         onClose={() => update({ c: '' })} onMonth={setMonth} passports={passports} onPassport={(p) => update({ p })}
       />

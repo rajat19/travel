@@ -11,6 +11,7 @@ interface Props {
   passportLabel: string; // '' until a passport is chosen
   visa?: VisaKind;
   visaDays?: number;
+  visaLoading: boolean;
   onClose: () => void;
   onMonth: (m: number) => void;
   passports: PassportOption[];
@@ -54,7 +55,7 @@ const MiniChart: React.FC<{ c: CountryData; m: number; pal: Palette; onMonth: (m
   );
 };
 
-export const CountryDrawer: React.FC<Props> = ({ place: current, m, pal, passportLabel, visa, visaDays, onClose, onMonth, passports, onPassport }) => {
+export const CountryDrawer: React.FC<Props> = ({ place: current, m, pal, passportLabel, visa, visaDays, visaLoading, onClose, onMonth, passports, onPassport }) => {
   const [tall, setTall] = useState(false);
   // Keep the last country rendered while the drawer slides out.
   const last = useRef(current);
@@ -132,6 +133,8 @@ export const CountryDrawer: React.FC<Props> = ({ place: current, m, pal, passpor
                 </label>
               ) : visa === 'home' ? (
                 <span><b>Home turf.</b> This is your passport country.</span>
+              ) : visaLoading ? (
+                <span>Loading visa data…</span>
               ) : (
                 <>
                   <span className={`badge visa-${visa ?? 'na'}`}>{visa ? VISA_LABEL[visa] : 'No data'}</span>
