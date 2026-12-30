@@ -27,7 +27,7 @@
   .country { stroke: rgba(255, 255, 255, .9); stroke-width: .6px; }
   .country.sel { stroke: var(--ink); stroke-width: 2.4px; }
   .sunline { fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-dasharray: 2 5; stroke-linecap: round; transition: d .9s ease; }
-  .sunlabel { font: 600 11px Inter, sans-serif; fill: var(--accent); letter-spacing: .08em; transition: transform .9s ease; }
+  .sunlabel { font: 600 calc(11px / var(--k, 1)) Inter, sans-serif; fill: var(--accent); letter-spacing: .08em; transition: transform .9s ease; }
 
   #bar, #legend, #drawer, #tip, .zoomctl button, .dial { background: rgba(255, 255, 255, .62); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, .8); box-shadow: 0 12px 40px rgba(40, 30, 20, .12); }
   #bar { border-radius: 20px; }
