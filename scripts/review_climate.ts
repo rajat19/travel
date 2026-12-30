@@ -4,6 +4,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import * as readline from 'readline';
 import type { ClimateFile, CountryEntry } from '../src/lib/data';
 
+type Months = ClimateFile[string]['monthlyData'];
+
 const CLIMATE = 'data/climate.json';
 
 // Configuration
@@ -37,7 +39,7 @@ const askQuestion = (query: string): Promise<string> => {
     }));
 };
 
-async function validateWithOllama(countryName: string, monthlyData: any): Promise<ValidationResult | null> {
+async function validateWithOllama(countryName: string, monthlyData: Months): Promise<ValidationResult | null> {
     const prompt = `
     You are a travel data validation assistant. I will provide you with a country and its monthly climate and tourism data.
     Please validate the average day temperature (Celsius), average night temperature (Celsius), rainfall (mm), and best time to visit rating ('best', 'okay', or 'avoid') based on the latest available real-world data.
@@ -98,7 +100,7 @@ async function main() {
     const registry: CountryEntry[] = JSON.parse(readFileSync('data/countries.json', 'utf8'));
     const names = new Map(registry.map(c => [c.iso2, c.name]));
 
-    const requiredUpdates: { id: string, name: string, oldData: any, modifications: Modifications }[] = [];
+    const requiredUpdates: { id: string, name: string, oldData: Months, modifications: Modifications }[] = [];
 
     // Process a limited number of countries by default to prevent long execution times, 
     // unless the user changes this script.

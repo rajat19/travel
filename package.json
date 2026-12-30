@@ -15,6 +15,7 @@
     "build:data": "node --import tsx scripts/build_data.ts",
     "build:climate": "node --import tsx scripts/build_climate.ts",
     "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.app.json && tsc -p tsconfig.node.json",
     "preview": "vite preview",
     "validate-data": "node --import tsx scripts/build_data.ts --check",
     "review-climate": "node --import tsx scripts/review_climate.ts"
