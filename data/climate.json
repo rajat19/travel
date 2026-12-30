@@ -1442,7 +1442,7 @@
         "avgNightTemp": 9,
         "rainfall": 75.8,
         "description": "May in Bulgaria",
-        "bestTime": "ok"
+        "bestTime": "okay"
       },
       "June": {
         "avgDayTemp": 25,
@@ -3257,27 +3257,6 @@
   },
   "CO": {
     "monthlyData": {
-      "January": {
-        "avgDayTemp": 15.7,
-        "avgNightTemp": -30,
-        "rainfall": 1482926,
-        "description": "January in Colombia",
-        "bestTime": ""
-      },
-      "February": {
-        "avgDayTemp": 29.1,
-        "avgNightTemp": 17.5,
-        "rainfall": 350512,
-        "description": "February in Colombia",
-        "bestTime": ""
-      },
-      "March": {
-        "avgDayTemp": 28.6,
-        "avgNightTemp": 19.4,
-        "rainfall": 171400,
-        "description": "March in Colombia",
-        "bestTime": ""
-      },
       "April": {
         "avgDayTemp": 16.4,
         "avgNightTemp": 5.2,
@@ -4362,13 +4341,6 @@
         "description": "July in Ecuador",
         "bestTime": "okay"
       },
-      "August": {
-        "avgDayTemp": 18,
-        "avgNightTemp": 50,
-        "rainfall": 27,
-        "description": "",
-        "bestTime": "avoid"
-      },
       "September": {
         "avgDayTemp": 29.4,
         "avgNightTemp": 21.4,
@@ -5388,7 +5360,7 @@
         "avgNightTemp": 15.9,
         "rainfall": 70,
         "description": "March in Grenada",
-        "bestTime": "better"
+        "bestTime": "best"
       },
       "April": {
         "avgDayTemp": 29.5,
@@ -7583,13 +7555,6 @@
   },
   "JM": {
     "monthlyData": {
-      "January": {
-        "avgDayTemp": 30,
-        "avgNightTemp": 17.5,
-        "rainfall": null,
-        "description": "January in Jamaica",
-        "bestTime": "okay"
-      },
       "February": {
         "avgDayTemp": 20,
         "avgNightTemp": 7.7,
@@ -7631,13 +7596,6 @@
         "rainfall": 280,
         "description": "July in Jamaica",
         "bestTime": "avoid"
-      },
-      "August": {
-        "avgDayTemp": 29,
-        "avgNightTemp": 18.8,
-        "rainfall": null,
-        "description": "August in Jamaica",
-        "bestTime": "okay"
       },
       "September": {
         "avgDayTemp": 17.4,
@@ -8137,7 +8095,7 @@
         "avgNightTemp": 25.4,
         "rainfall": 378,
         "description": "April in Kiribati",
-        "bestTime": "okkay"
+        "bestTime": "okay"
       },
       "May": {
         "avgDayTemp": 24.4,
@@ -8745,7 +8703,6 @@
         "avgDayTemp": 34.1,
         "avgNightTemp": 22.9,
         "rainfall": 18,
-        "description": null,
         "bestTime": "okay"
       },
       "April": {
@@ -11326,7 +11283,7 @@
         "avgNightTemp": 19.2,
         "rainfall": 252,
         "description": "July in Niger",
-        "bestTime": "better"
+        "bestTime": "best"
       },
       "August": {
         "avgDayTemp": 21.4,
@@ -12186,13 +12143,6 @@
         "rainfall": 13,
         "description": "April in Peru",
         "bestTime": "okay"
-      },
-      "May": {
-        "avgDayTemp": null,
-        "avgNightTemp": -5.4,
-        "rainfall": 33,
-        "description": "The provided data claims May has an avg Day Temp of 5.2C and Night temp -5.4C. This is extremely cold for most populated parts of Peru (Lima is usually around 18-19C in winter, Cusco around 6-7C day/0 night). However, the biggest error is likely generalizing all of Peru as one climate zone with Andean temperatures. But I need to check if any specific interpretation makes sense.",
-        "bestTime": "avoid"
       },
       "June": {
         "avgDayTemp": 6.8,
@@ -13343,7 +13293,7 @@
         "avgNightTemp": 16.3,
         "rainfall": 85,
         "description": "June in Rwanda",
-        "bestTime": "good"
+        "bestTime": "best"
       },
       "July": {
         "avgDayTemp": 22.7,
@@ -13385,7 +13335,7 @@
         "avgNightTemp": 14.6,
         "rainfall": 54,
         "description": "December in Rwanda",
-        "bestTime": "good"
+        "bestTime": "best"
       }
     }
   },
@@ -13526,7 +13476,7 @@
         "avgNightTemp": 17.1,
         "rainfall": 385,
         "description": "July in Solomon Islands",
-        "bestTime": "good"
+        "bestTime": "best"
       },
       "August": {
         "avgDayTemp": 23.4,
@@ -14068,7 +14018,7 @@
         "avgNightTemp": 9.5,
         "rainfall": 115,
         "description": "September in Slovakia",
-        "bestTime": "ok"
+        "bestTime": "okay"
       },
       "October": {
         "avgDayTemp": -1.2,
