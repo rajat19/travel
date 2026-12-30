@@ -13,6 +13,7 @@ export interface CountryEntry {
   aliases?: string[];
   centroid: [number, number]; // [lat, lng]
   passport?: boolean; // added by the build: a visa/{iso3}.json file exists
+  regions?: boolean; // added by the build: a regions/{iso3}.json file exists
 }
 
 export type ClimateFile = Record<string, Pick<CountryData, 'monthlyData' | 'regions'>>; // keyed by iso2
@@ -23,6 +24,9 @@ export interface VisaFile {
   requirements: Record<string, VisaCategory>; // destination iso3 -> category
   days: Record<string, number>; // destination iso3 -> visa-free days, when known
 }
+
+/** public/data/v1/regions/{ISO3}.json: admin-1 regions (ISO 3166-2 code), sorted by name */
+export type RegionFile = { code: string; name: string; monthlyData: CountryData['monthlyData'] }[];
 
 export const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -73,6 +77,8 @@ export const loadVisa = (passportIso3: string) => {
   if (!visaFiles.has(passportIso3)) visaFiles.set(passportIso3, once(() => getJson<VisaFile>(`visa/${passportIso3}.json`)));
   return visaFiles.get(passportIso3)!();
 };
+
+export const loadRegions = (iso3: string) => getJson<RegionFile>(`regions/${iso3}.json`);
 
 /**
  * Resolve any country identifier (iso2, iso3, numeric as in world-atlas feature ids, name or alias).
