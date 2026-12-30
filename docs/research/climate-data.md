@@ -2,15 +2,15 @@
 
 | Status | Owner | Date | Parent | Reviewers |
 |---|---|---|---|---|
-| **SHIPPED** (data built, not yet wired into the UI) | Wanderer maintainers | 2026-12-30 | rajat19/travel#3, part of epic #1 | #2 data pipeline, #5 finder, #6 country pages |
+| **SHIPPED** (stacked on PR #12) | Wanderer maintainers | 2026-12-30 | rajat19/travel#3, part of epic #1 | #2 data pipeline, #5 finder, #6 country pages |
 
-> **`public/data/v1/climate.json` now holds 1991–2020 monthly normals for 225 countries and 294 admin-1 regions, with a 0–100 comfort score that replaces the hand-written `bestTime`.** `scripts/build_climate.ts` builds it in 42 seconds from redistributable sources: CRU TS station grids, NOAA sea temperature and NOAA cyclone tracks. The file is 68 KB gzipped.
+> **`data/climate.json` now holds computed 1991–2020 monthly normals for 234 of the 237 countries, with a 0–100 comfort score that sets `bestTime`. It replaces the Firestore export, where 78 of 195 countries were off by more than 5 °C on average.** `npm run build:climate` rebuilds it in 42 seconds from redistributable sources: CRU TS station grids, NOAA sea temperature and NOAA cyclone tracks. PR #12's `build_data.ts` validates it and ships it as `public/data/v1/climate.json`, 56 KB gzipped.
 
 ## What you need to decide
 
 - [ ] Accept CRU TS 4.09 (land), ERSST v5 (sea) and IBTrACS (storms) as the climate sources.
 - [ ] Accept the comfort score knobs and labels: **best ≥ 70**, **okay ≥ 45**, else **avoid**.
-- [ ] #2 loads the file through the `MonthData` adapter below, so the current UI keeps working unchanged.
+- [ ] Merge PR #12 first, then this PR. It writes #12's own `data/climate.json` schema, so the UI needs no changes.
 - [ ] Keep crowd and price seasonality out of the score.
 
 <details>
@@ -29,16 +29,17 @@
 
 </details>
 
-## The file covers every country except Antarctica
+## The data covers 234 of 237 countries
 
 | What | Value |
 |---|---|
-| Countries | 225, keyed by ISO alpha-2. These are every code in Natural Earth populated places; Kosovo, Somaliland and Northern Cyprus are mapped to XK, SO and CY. Antarctica has no land data. |
-| Regions | 294 admin-1 regions: AU 9, BR 27, CA 13, CN 31, ID 33, IN 36, RU 85, US 51, ZA 9. Keyed by ISO 3166-2, such as `IN-DL`. |
-| Fields per month | Day high, night low, rain (mm), wet days, relative humidity, dew point, sunshine hours, sea temperature, storm share and score |
-| Sea temperature | 196 countries; omitted where no sea lies within 250 km of the population |
-| Size | 241 KB raw, 68 KB gzip. Countries alone: 106 KB raw, 31 KB gzip (measured) |
-| Rebuild | `node scripts/build_climate.ts`. The first run downloads ~420 MB into the OS temp dir; cached runs take 42 s |
+| `data/climate.json` | 234 countries in `data/countries.json`. Kosovo, Somaliland and Northern Cyprus map to XK, SO and CY. 16 small territories with no Natural Earth town use the registry centroid. Antarctica, Pitcairn and St Helena have no land cell within ~1.5°. |
+| Tooltip regions | The 6 hand-placed regions (India 2, US 4) keep their names and points, with months recomputed at those points. |
+| `data/climate_regions.json` | 294 admin-1 regions: AU 9, BR 27, CA 13, CN 31, ID 33, IN 36, RU 85, US 51, ZA 9, keyed by ISO 3166-2. The UI does not read it yet (#6). |
+| Fields per month | The five the UI reads today (`avgDayTemp`, `avgNightTemp`, `rainfall`, `description`, `bestTime`), plus optional `wetDays`, `humidity`, `dewPoint`, `sunshine`, `seaTemp`, `stormRisk` and `score` |
+| Sea temperature | Present where sea lies within 250 km of the population; absent inland |
+| Size on the site | 570 KB minified, 56 KB gzip (measured from the `build_data.ts` output) |
+| Rebuild | `npm run build:climate`. The first run downloads ~420 MB into the OS temp dir; cached runs take 42 s and are byte-identical |
 
 ## CRU TS ships now: open licence, station-based, plain-text files
 
@@ -100,12 +101,21 @@ Each factor subtracts points; the score is `100 − Σ penalties`, clamped to 0�
 - **Crowd and price stay out.** The only open monthly source is Eurostat's nights-in-accommodation table, which covers Europe only ([Eurostat tour_occ_nim](https://ec.europa.eu/eurostat/databrowser/product/page/TOUR_OCC_NIM)). Crowds can become a Europe-only badge later.
 - **Personalisation is a parameter.** All knobs live in one `SCORE` object, so #5 can recompute "beach" or "ski" profiles in the browser from the stored normals.
 
-## The new labels agree with the hand data in 64% of months; most misses are errors in the hand data
+## The live Firestore data is wrong for 78 of 195 countries; the computed data fixes it
 
-Against the 65 countries in `countries_old.json`, labels agree in 499 of 780 months. Day highs differ by 1.4 °C on average ([countries_old.json](../../public/data/countries_old.json)).
+The Firestore export that PR #12 moved into `data/climate.json` was compared month by month with the computed values.
 
-- **The hand data has wrong temperatures for some countries.** Iran is 6.8 °C off on average: the population sits around Tehran at 1,200 m, where January highs are 8 °C. Turkey (5.2 °C) and Armenia (4.3 °C) follow the same pattern.
-- **The hand data calls some rainy and hot months "best".** It rates Nepal's July (486 mm) and Nigeria's June–September (198–235 mm a month) "best". It also rates the UAE's September (40 °C high, 25 °C dew point) "best". The score rates all of these "avoid".
+| Baseline | Countries | Mean \|Δ\| day high | Countries off by > 5 °C on average | Labels agree |
+|---|---|---|---|---|
+| The original hand-curated 65, as stored in Firestore | 65 | 3.3 °C | 14 | 52% |
+| The other 130 added to Firestore | 130 | 5.4 °C | 64 | 35% |
+| The same 65 in the older `countries_old.json` copy | 65 | 1.4 °C | 2 | 64% |
+
+- **Much of the added data is noise.** Uzbekistan's day highs jump from 34.7 °C to −8.8 °C to 38.8 °C in consecutive months; the computed curve runs from 5 °C in January to 35 °C in July. Uruguay has its seasons flipped, with −3 °C in January, mid-summer. Kuwait shows 15 °C in August, where the computed value is 46 °C.
+- **Most old months were filler.** 1,485 of 2,333 months were labelled "okay", and 1,833 descriptions read like "January in Andorra". The new descriptions name the main penalties, such as "Wet and humid" or "Cold and little sun", or say "Pleasant".
+- **The Firestore copy drifted from the earlier hand data.** The same 65 countries match `countries_old.json` within 1.4 °C but the Firestore copy only within 3.3 °C, which points to the LLM edits made by `scripts/validate_data.ts` ([countries_old.json](../../public/data/countries_old.json)).
+- **Some hand temperatures were wrong even in the older copy.** Iran is 6.8 °C off there: its population sits around Tehran at 1,200 m, where January highs are 8 °C.
+- **The hand labels call some rainy and hot months "best".** It rates Nepal's July (486 mm) and Nigeria's June–September (198–235 mm a month) "best". It also rates the UAE's September (40 °C high, 25 °C dew point) "best". The score rates all of these "avoid".
 - **The score is stricter on equatorial islands.** Singapore and the Maldives never reach "best", because heat, dew point and rain all apply at once. #5 profiles can relax this for beach trips.
 
 ✅ best · ⚠️ okay · ❌ avoid, with the score:
@@ -124,48 +134,41 @@ Against the 65 countries in `countries_old.json`, labels agree in 499 of 780 mon
 | Egypt | ✅ 99 | ✅ 100 | ✅ 100 | ✅ 100 | ✅ 84 | ⚠️ 63 | ⚠️ 53 | ⚠️ 51 | ⚠️ 69 | ✅ 94 | ✅ 100 | ✅ 100 |
 | Maldives | ⚠️ 56 | ⚠️ 65 | ⚠️ 60 | ⚠️ 47 | ❌ 29 | ❌ 40 | ❌ 36 | ❌ 39 | ❌ 38 | ❌ 33 | ❌ 39 | ❌ 44 |
 
-## `climate.json` keeps 12-value arrays per field and nests regions by ISO 3166-2
+## `data/climate.json` keeps #12's schema and adds optional fields
 
 ```jsonc
-// public/data/v1/climate.json (one country per line)
+// data/climate.json (validated by scripts/data.ts, copied to public/data/v1/climate.json)
 {
-  "version": 1,
-  "period": "1991-2020",
-  "attribution": "CRU TS 4.09 (Climatic Research Unit, University of East Anglia, and Met Office; Open Government Licence); NOAA ERSST v5; NOAA IBTrACS v04r01; Natural Earth; sunshine calibrated on Meteostat station normals",
-  "scoring": { "version": 1, "best": 70, "okay": 45 },
-  "units": { "tmax": "°C", "tmin": "°C", "precip": "mm/month", "wetDays": "days/month", "rh": "%", "dew": "°C", "sun": "h/day (from cloud cover, fitted to station sunshine)", "sst": "°C", "storm": "share of years", "score": "0-100" },
-  "countries": {
-    "IN": {                                                       // ISO alpha-2, same as CountryData.code
-      "name": "India",
-      "tmax":    [27, 29, 33, 36, 38, 36, 32, 32, 32, 33, 30, 27],   // index 0 = January
-      "tmin":    [13, 15, 19, 23, 26, 26, 25, 25, 24, 22, 18, 14],
-      "precip":  [11, 12, 13, 25, 46, 176, 338, 296, 208, 102, 38, 14],
-      "wetDays": [1, 1, 1, 2, 3, 8, 13, 12, 8, 4, 2, 1],
-      "rh":      [64, 58, 51, 49, 51, 64, 77, 79, 75, 64, 63, 65],
-      "dew":     [13, 14, 15, 18, 20, 23, 24, 24, 23, 20, 16, 14],
-      "sun":     [8.3, 9.1, 9, 9.2, 9, 6.9, 5.1, 5.4, 6.1, 7.9, 8.4, 8.4],
-      "sst":     [26, 27, 28, 29, 30, 30, 29, 28, 29, 29, 28, 27],   // omitted when no sea within 250 km
-      "storm":   [0, 0, 0, 0, 0.03, 0.04, 0.01, 0, 0.02, 0.05, 0.06, 0.03],
-      "score":   [100, 100, 73, 49, 27, 11, 6, 15, 33, 62, 94, 98],
-      "regions": {
-        "IN-DL": { "name": "Delhi", "tmax": [21, 25, 31, 37, 39, 39, 35, 34, 34, 33, 29, 23], "...": "same fields" }
+  "IN": {                                    // ISO alpha-2, a code in data/countries.json
+    "monthlyData": {
+      "July": {
+        "avgDayTemp": 32, "avgNightTemp": 25, "rainfall": 338,   // read by the UI today
+        "description": "Wet and humid", "bestTime": "avoid",
+        "wetDays": 13, "humidity": 77, "dewPoint": 24,          // new, optional
+        "sunshine": 5.1, "seaTemp": 29, "stormRisk": 0.01, "score": 6
       }
-    }
+      // ... January to December
+    },
+    "regions": [                             // the hand-placed tooltip regions, recomputed
+      { "name": "Northern Plains", "description": "Delhi, Punjab, Uttar Pradesh", "coordinates": [28.6, 77.2], "monthlyData": { } }
+    ]
   }
 }
+
+// data/climate_regions.json (not shipped yet)
+{ "IN-KL": { "country": "IN", "name": "Kerala", "monthlyData": { "January": { "avgDayTemp": 32, "...": "same fields" } } } }
 ```
 
-- **Arrays per field, not objects per month.** That is 473 B per country against 1,686 B in `countries_old.json`, with 10 fields instead of 4.
-- **Integers except `sun` and `storm`.** Display needs no decimals, and ±0.5 °C is noise against grid smoothing.
-- **One country per line.** A rebuild produces a readable git diff.
-- **The current UI keeps working through an adapter in #2's loader:** `monthlyData[m] = { avgDayTemp: tmax[i], avgNightTemp: tmin[i], rainfall: precip[i], bestTime: score[i] >= 70 ? 'best' : score[i] >= 45 ? 'okay' : 'avoid' }`.
+- **Old fields first, so the UI is unchanged.** `MonthData` in `src/types/country.ts` gains the new fields as optional, and `scripts/data.ts` validates their ranges.
+- **Integers except `sunshine` and `stormRisk`.** Display needs no decimals, and ±0.5 °C is noise against grid smoothing.
+- **Admin-1 regions live in their own file.** The tooltip lists every region, and Russia alone has 85. #6 can ship the file and join it to Natural Earth geometry on `iso_3166_2`.
 
 ## Next steps
 
-- [ ] #2: load `climate.json` through the adapter and stop reading climate from Firestore.
-- [ ] Write `scripts/validate_climate.ts`: diff capital cities against WMO CLINO, then retire the Ollama check in `scripts/validate_data.ts`.
-- [ ] #6: render regions using the 50m admin-1 geometry, joined on `iso_3166_2`.
-- [ ] Optional: swap in ERA5 from `s3://openmeteo` once `omfiles` can be installed. The output shape stays the same.
+- [ ] Merge PR #12, then this PR. GitHub retargets this PR to `main` when #12's branch is merged.
+- [ ] Write `scripts/validate_climate.ts`: diff capital cities against WMO CLINO, then retire `npm run review-climate`, the Ollama check.
+- [ ] #6: ship `data/climate_regions.json` and render regions using the 50m admin-1 geometry.
+- [ ] Optional: swap in ERA5 from `s3://openmeteo` once `omfiles` can be installed. The output schema stays the same.
 
 ## Open questions
 
@@ -184,6 +187,7 @@ Against the 65 countries in `countries_old.json`, labels agree in 499 of 780 mon
 - **Sunshine.** The fitted share of possible sunshine times the FAO-56 day length for mid-month. Station sunshine comes from the newest Meteostat period that reports it. Some stations only report 1961–1990.
 - **Sea temperature.** The mean of ERSST v5 cells within 250 km of each place, weighted by population across the places that have one.
 - **Storms.** The share of 1991–2020 years with a 6-hourly IBTrACS fix at ≥ 34 kt (WMO or USA wind, whichever is higher) within 300 km of each place, then population-weighted ([IBTrACS v04r01 CSV files](https://www.ncei.noaa.gov/data/international-best-track-archive-for-climate-stewardship-ibtracs/v04r01/access/csv/)).
+- **Sizes.** Measured on the minified `public/data/v1/climate.json` that `scripts/build_data.ts` writes.
 - **Earlier test.** A 16-city ERA5 run through the Open-Meteo API (2011–2020) agreed on day highs within 1–2 °C. It is not part of the build.
 
 </details>

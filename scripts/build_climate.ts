@@ -1,9 +1,10 @@
 /**
- * Builds public/data/v1/climate.json: 1991-2020 monthly climate normals for every country
- * (population-weighted over Natural Earth places) and for the admin-1 regions of AU, BR, CA, CN,
- * ID, IN, RU, US and ZA, plus a 0-100 comfort score per month. See docs/research/climate-data.md.
+ * Writes data/climate.json (every country in data/countries.json, population-weighted over Natural Earth
+ * places) and data/climate_regions.json (admin-1 regions of AU, BR, CA, CN, ID, IN, RU, US and ZA):
+ * 1991-2020 monthly normals plus a 0-100 comfort score that sets bestTime. See docs/research/climate-data.md.
+ * scripts/build_data.ts then validates data/ and ships it to public/data/v1/.
  *
- *   node scripts/build_climate.ts      (Node >= 22.18 strips the types; or `npx tsx scripts/build_climate.ts`)
+ *   npm run build:climate      (or `node scripts/build_climate.ts` on Node >= 22.18)
  *
  * Sources (all redistributable):
  *   CRU TS 4.09, 0.5° land grid (UK Open Government Licence, Climatic Research Unit, UEA, and Met Office)
@@ -24,7 +25,6 @@ import { createGunzip, gzipSync } from 'node:zlib';
 
 const Y0 = 1991, Y1 = 2020, YEARS = Y1 - Y0 + 1;
 const CACHE = join(tmpdir(), 'wanderer-climate-cache');
-const OUT = new URL('../public/data/v1/climate.json', import.meta.url);
 const CRU = 'https://crudata.uea.ac.uk/cru/data/hrg/cru_ts_4.09/cruts.2503051245.v4.09';
 const CRU_SCALE = { tmx: 10, tmn: 10, pre: 10, vap: 10, wet: 100, cld: 10 }; // ASCII grids store value x scale
 const NE = 'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson';
@@ -46,11 +46,15 @@ const SCORE = {
 
 type Normal = { tmax: number; tmin: number; precip: number; wetDays: number; dew: number; rh: number; sun: number; sst: number | null; storm: number };
 type Place = { lat: number; lon: number; w: number };
+type Geometry = { type: 'Polygon'; coordinates: number[][][] } | { type: 'MultiPolygon'; coordinates: number[][][][] };
+type NePlace = { iso_a2: string; sov_a3: string; adm0_a3: string; latitude: number; longitude: number; pop_max: number };
+type NeAdmin1 = { geometry: Geometry; properties: { adm0_a3: string; iso_a2: string; iso_3166_2: string; adm1_code: string; name: string; latitude: number; longitude: number } };
+type Region = { name: string; description: string; coordinates?: [number, number] };
 
 const ramp = (x: number, from: number, per: number, max: number) => Math.min(max, Math.max(0, x - from) * per);
 
-function comfort(n: Normal) {
-  const pen = [
+function penalties(n: Normal) {
+  return [
     ramp(-n.tmax, -SCORE.coldBelow, SCORE.coldPerDeg, SCORE.tempMax),
     ramp(n.tmax, SCORE.hotAbove, SCORE.hotPerDeg, SCORE.tempMax),
     ramp(n.precip, SCORE.rainFrom, SCORE.rainPerMm, SCORE.rainMax),
@@ -58,8 +62,8 @@ function comfort(n: Normal) {
     ramp(-n.sun, -SCORE.sunBelow, SCORE.sunPerHour, SCORE.sunMax),
     Math.min(SCORE.stormMax, n.storm * SCORE.stormPerProb),
   ];
-  return Math.round(Math.max(0, 100 - pen.reduce((a, b) => a + b, 0)));
 }
+const comfort = (n: Normal) => Math.round(Math.max(0, 100 - penalties(n).reduce((a, b) => a + b, 0)));
 const label = (score: number) => (score >= SCORE.best ? 'best' : score >= SCORE.okay ? 'okay' : 'avoid');
 
 function km(lat1: number, lon1: number, lat2: number, lon2: number) {
@@ -87,7 +91,7 @@ async function download(url: string, name: string) {
   console.error(`downloading ${url}`);
   const res = await fetch(url);
   if (!res.ok || !res.body) throw new Error(`${url}: ${res.status}`);
-  await pipeline(Readable.fromWeb(res.body as any), createWriteStream(`${file}.part`));
+  await pipeline(Readable.fromWeb(res.body as import('node:stream/web').ReadableStream), createWriteStream(`${file}.part`));
   renameSync(`${file}.part`, file);
   return file;
 }
@@ -172,7 +176,7 @@ async function storms(): Promise<number[][]> {
 }
 
 // Even-odd ray casting over every ring of a GeoJSON Polygon/MultiPolygon.
-function inside(lon: number, lat: number, geom: any) {
+function inside(lon: number, lat: number, geom: Geometry) {
   let hit = false;
   for (const poly of geom.type === 'Polygon' ? [geom.coordinates] : geom.coordinates)
     for (const ring of poly)
@@ -190,8 +194,8 @@ const VARS = ['tmx', 'tmn', 'pre', 'vap', 'wet', 'cld'] as const;
 const grid = Object.fromEntries(await Promise.all(VARS.map(async v => [v, await cru(v)] as const))) as Record<(typeof VARS)[number], Grid>;
 const sst = await ersst();
 const fixes = await storms();
-const places = JSON.parse(readFileSync(await download(`${NE}/ne_10m_populated_places_simple.geojson`, 'ne_places.geojson'), 'utf8')).features.map((f: any) => f.properties);
-const admin1 = JSON.parse(readFileSync(await download(`${NE}/ne_50m_admin_1_states_provinces.geojson`, 'ne_admin1_50m.geojson'), 'utf8')).features;
+const places = JSON.parse(readFileSync(await download(`${NE}/ne_10m_populated_places_simple.geojson`, 'ne_places.geojson'), 'utf8')).features.map((f: { properties: NePlace }) => f.properties) as NePlace[];
+const admin1 = JSON.parse(readFileSync(await download(`${NE}/ne_50m_admin_1_states_provinces.geojson`, 'ne_admin1_50m.geojson'), 'utf8')).features as NeAdmin1[];
 
 // Climate at a point = nearest CRU land cell with data, searching up to 3 cells (~1.5°) out for coasts and islands.
 function landCell(lat: number, lon: number) {
@@ -291,65 +295,61 @@ function normals(pts: Place[]): Normal[] | null {
   });
 }
 
-const fields = (n: Normal[]) => {
-  const r = (k: keyof Normal, d = 0) => n.map(x => Math.round((x[k] as number) * 10 ** d) / 10 ** d);
+// One month in data/climate.json's schema (scripts/data.ts). The UI reads the first five fields today.
+const REASONS = ['cold', 'hot', 'wet', 'humid', 'little sun', 'cyclone risk'];
+function toMonth(n: Normal) {
+  const pen = penalties(n), score = comfort(n);
+  const why = pen.map((v, i) => [v, REASONS[i]] as const).filter(([v]) => v >= 10).sort((a, b) => b[0] - a[0]).slice(0, 2).map(([, r]) => r).join(' and ') || 'pleasant';
   return {
-    tmax: r('tmax'), tmin: r('tmin'), precip: r('precip'), wetDays: r('wetDays'), rh: r('rh'), dew: r('dew'), sun: r('sun', 1),
-    ...(n.every(x => x.sst !== null) && { sst: r('sst') }),
-    storm: r('storm', 2), score: n.map(comfort),
+    avgDayTemp: Math.round(n.tmax), avgNightTemp: Math.round(n.tmin), rainfall: Math.round(n.precip),
+    description: why[0].toUpperCase() + why.slice(1), bestTime: label(score),
+    wetDays: Math.round(n.wetDays), humidity: Math.round(n.rh), dewPoint: Math.round(n.dew), sunshine: Math.round(n.sun * 10) / 10,
+    ...(n.sst !== null && { seaTemp: Math.round(n.sst) }),
+    stormRisk: Math.round(n.storm * 100) / 100, score,
   };
-};
+}
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const monthly = (n: Normal[]) => Object.fromEntries(MONTHS.map((m, i) => [m, toMonth(n[i])]));
 
-const placeList = places.map((p: any) => ({
-  code: CODE_FIX[p.sov_a3] ?? CODE_FIX[p.adm0_a3] ?? p.iso_a2, adm0: p.adm0_a3, name: p.adm0name,
-  cap: p.adm0cap === 1, lat: p.latitude, lon: p.longitude, w: Math.max(p.pop_max, 1000),
-})).filter((p: any) => /^[A-Z]{2}$/.test(p.code));
+const placeList = places.map(p => ({
+  code: CODE_FIX[p.sov_a3] ?? CODE_FIX[p.adm0_a3] ?? p.iso_a2, adm0: p.adm0_a3,
+  lat: p.latitude, lon: p.longitude, w: Math.max(p.pop_max, 1000),
+})).filter(p => /^[A-Z]{2}$/.test(p.code));
 
-const countries: Record<string, any> = {};
-const missing: string[] = [];
-for (const code of [...new Set<string>(placeList.map((p: any) => p.code))].sort()) {
-  const pts = placeList.filter((p: any) => p.code === code);
-  const n = normals(pts);
-  if (!n) { missing.push(code); continue; }
-  countries[code] = { name: (pts.find((p: any) => p.cap) ?? pts[0]).name, ...fields(n) };
+// Countries: every code in data/countries.json. Places without a Natural Earth town fall back to the registry centroid.
+const CLIMATE = new URL('../data/climate.json', import.meta.url), REGIONS = new URL('../data/climate_regions.json', import.meta.url);
+const registry: { iso2: string; centroid: [number, number] }[] = JSON.parse(readFileSync(new URL('../data/countries.json', import.meta.url), 'utf8'));
+const previous: Record<string, { regions?: Region[] }> = JSON.parse(readFileSync(CLIMATE, 'utf8'));
+const climate: Record<string, { monthlyData: object; regions?: object[] }> = {}, missing: string[] = [];
+for (const { iso2, centroid } of [...registry].sort((a, b) => a.iso2.localeCompare(b.iso2))) {
+  const pts = placeList.filter(p => p.code === iso2);
+  const n = normals(pts.length ? pts : [{ lat: centroid[0], lon: centroid[1], w: 1 }]);
+  if (!n) { missing.push(iso2); continue; }
+  climate[iso2] = { monthlyData: monthly(n) };
+  // Keep the hand-placed tooltip regions (name, description, point) but recompute their months at that point.
+  const regions = (previous[iso2]?.regions ?? []).flatMap(({ name, description, coordinates: c }) => c ? [{
+    name, description, coordinates: c,
+    monthlyData: monthly(normals([{ lat: c[0], lon: c[1], w: 1 }])!),
+  }] : []);
+  if (regions.length) climate[iso2].regions = regions;
 }
 
-let regionCount = 0;
-for (const f of admin1.filter((f: any) => REGION_COUNTRIES.includes(f.properties.adm0_a3))) {
-  const p = f.properties, code = p.iso_a2, key = /^[A-Z]{2}-\w+$/.test(p.iso_3166_2) ? p.iso_3166_2 : p.adm1_code;
-  const pts = placeList.filter((x: any) => x.adm0 === p.adm0_a3 && inside(x.lon, x.lat, f.geometry));
+// Admin-1 regions for the 9 large countries, keyed by ISO 3166-2. Not read by the UI yet (#6).
+const regions: Record<string, { country: string; name: string; monthlyData: object }> = {};
+for (const f of admin1.filter(f => REGION_COUNTRIES.includes(f.properties.adm0_a3))) {
+  const p = f.properties, key = /^[A-Z]{2}-\w+$/.test(p.iso_3166_2) ? p.iso_3166_2 : p.adm1_code;
+  const pts = placeList.filter(x => x.adm0 === p.adm0_a3 && inside(x.lon, x.lat, f.geometry));
   const n = normals(pts.length ? pts : [{ lat: p.latitude, lon: p.longitude, w: 1 }]);
-  if (!n || !countries[code]) { missing.push(key); continue; }
-  (countries[code].regions ??= {})[key] = { name: p.name, ...fields(n) };
-  regionCount++;
+  if (n) regions[key] = { country: p.iso_a2, name: p.name, monthlyData: monthly(n) };
+  else missing.push(key);
 }
 
 // ---- write ----
-const header = {
-  version: 1, period: `${Y0}-${Y1}`,
-  attribution: 'CRU TS 4.09 (Climatic Research Unit, University of East Anglia, and Met Office; Open Government Licence); NOAA ERSST v5; NOAA IBTrACS v04r01; Natural Earth; sunshine calibrated on Meteostat station normals',
-  scoring: { version: 1, best: SCORE.best, okay: SCORE.okay },
-  units: { tmax: '°C', tmin: '°C', precip: 'mm/month', wetDays: 'days/month', rh: '%', dew: '°C', sun: 'h/day (from cloud cover, fitted to station sunshine)', sst: '°C', storm: 'share of years', score: '0-100' },
-};
-const body = Object.entries(countries).map(([k, v]) => `${JSON.stringify(k)}:${JSON.stringify(v)}`).join(',\n');
-const json = `${JSON.stringify(header).slice(0, -1)},"countries":{\n${body}\n}}\n`;
-JSON.parse(json);
-mkdirSync(new URL('.', OUT), { recursive: true });
-writeFileSync(OUT, json);
-console.log(`wrote ${OUT.pathname}: ${Object.keys(countries).length} countries, ${regionCount} regions, ${json.length} B raw, ${gzipSync(json).length} B gzip`);
-if (missing.length) console.log(`no land data for: ${missing.join(' ')}`);
-
-// ---- compare with the hand-curated data ----
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-const old = JSON.parse(readFileSync(new URL('../public/data/countries_old.json', import.meta.url), 'utf8'));
-let agree = 0, total = 0;
-const diffs: [string, number, number][] = [];
-for (const c of old) {
-  const n = countries[c.code];
-  if (!n) { console.log(`not in climate.json: ${c.code}`); continue; }
-  let d = 0, a = 0;
-  MONTHS.forEach((m, i) => { d += Math.abs(n.tmax[i] - c.monthlyData[m].avgDayTemp); a += +(label(n.score[i]) === c.monthlyData[m].bestTime); });
-  agree += a; total += 12; diffs.push([c.code, d / 12, a]);
-}
-console.log(`vs countries_old.json: labels agree ${agree}/${total} (${Math.round((100 * agree) / total)}%), mean |Δ day high| ${(diffs.reduce((s, d) => s + d[1], 0) / diffs.length).toFixed(1)} °C`);
-console.log('largest day-high gaps:', diffs.sort((a, b) => b[1] - a[1]).slice(0, 10).map(([c, d, a]) => `${c} ${d.toFixed(1)}°C ${a}/12`).join(', '));
+const pretty = (o: unknown) => JSON.stringify(o, null, 2) + '\n';
+writeFileSync(CLIMATE, pretty(climate));
+writeFileSync(REGIONS, pretty(Object.fromEntries(Object.entries(regions).sort(([a], [b]) => a.localeCompare(b)))));
+const site = JSON.stringify(climate); // what scripts/build_data.ts ships to public/data/v1/climate.json
+console.log(`wrote data/climate.json (${Object.keys(climate).length} countries; ${site.length} B minified, ${gzipSync(site).length} B gzip) and data/climate_regions.json (${Object.keys(regions).length} regions)`);
+const skipped = [...new Set(placeList.map(p => p.code))].filter(c => !registry.some(r => r.iso2 === c));
+if (skipped.length) console.log(`not in data/countries.json, skipped: ${skipped.join(' ')}`);
+if (missing.length) console.log(`no land data within ~1.5°: ${missing.join(' ')}`);

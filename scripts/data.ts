@@ -13,6 +13,14 @@ const Month = z.strictObject({
   rainfall: z.number().min(0).max(3000),
   description: z.string().optional(),
   bestTime: z.enum(['best', 'okay', 'avoid']),
+  // Written by scripts/build_climate.ts; optional so hand-edited months still validate.
+  wetDays: z.number().min(0).max(31).optional(),
+  humidity: z.number().min(0).max(100).optional(),
+  dewPoint: z.number().min(-60).max(35).optional(),
+  sunshine: z.number().min(0).max(24).optional(),
+  seaTemp: z.number().min(-3).max(36).optional(),
+  stormRisk: z.number().min(0).max(1).optional(),
+  score: z.number().int().min(0).max(100).optional(),
 });
 // A month may be missing (the map shows "no data"), but never half-filled.
 const Monthly = z.strictObject(Object.fromEntries(MONTHS.map(m => [m, Month.optional()])) as Record<string, z.ZodOptional<typeof Month>>);
