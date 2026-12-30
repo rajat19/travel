@@ -2,19 +2,35 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Wanderer - Travel Planning with Climate & Visa Info</title>
-    <meta name="description" content="Interactive travel planning tool with weather data and visa requirements for 199 countries. View temperature, rainfall, best time to visit, and visa access globally." />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Wanderer: when to go, and where your passport opens doors</title>
+    <meta name="description" content="An interactive world map of travel seasons: temperature, rainfall and the best time to visit each month, plus visa rules for your passport." />
     <meta name="author" content="Rajat Srivastava" />
+    <meta name="theme-color" content="#eef3fb" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#070b16" media="(prefers-color-scheme: dark)" />
 
-    <meta property="og:title" content="Wanderer - Travel Planning Tool" />
-    <meta property="og:description" content="Plan your travels with interactive climate data and visa requirements for 199 countries worldwide." />
+    <meta property="og:title" content="Wanderer: when to go, and where your passport opens doors" />
+    <meta property="og:description" content="Spin the year and watch the world's travel seasons change: climate by month and visa access for your passport." />
     <meta property="og:type" content="website" />
-    <meta property="og:image" content="https://rajat19.github.io/travel/assets/wander-weather-preview.png" />
+    <meta property="og:url" content="https://rajat19.github.io/travel/" />
+    <meta property="og:image" content="https://rajat19.github.io/travel/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
 
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:site" content="@evilj0ker" />
-    <meta name="twitter:image" content="https://rajat19.github.io/travel/assets/wander-weather-preview.png" />
+    <meta name="twitter:image" content="https://rajat19.github.io/travel/og-image.jpg" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,500;9..144,700&family=Inter:wght@400;500;600;700&display=swap" />
+    <script>
+      // Apply dark mode before first paint: the saved choice, else the OS setting.
+      try {
+        const t = localStorage.getItem('theme');
+        if (t === 'dark' || (!t && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('dark');
+      } catch (e) {}
+    </script>
   </head>
 
   <body>

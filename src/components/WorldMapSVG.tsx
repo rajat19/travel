@@ -1,385 +1,162 @@
-import React, { useRef } from 'react';
-import { Feature } from 'geojson';
-import { DataCategory, findCountry } from '@/lib/data';
-import { createProjection, createPathGenerator, MAP_DIMENSIONS, getColorForCountry, hasCountryData } from '@/lib';
-import { useWorldData, useMapInteractions, useMapZoom, useTourismData, useFullscreen } from '@/hooks';
-import { CountryFeature } from '@/types';
-import {
-  MapTooltip,
-  MapLegend,
-  MapInfo,
-  CountryMarkers,
-  FallbackMap,
-  OceanBackground,
-  ZoomControls
-} from '@/components/map';
-import { useVisaData } from '@/hooks/useVisaData';
-import { getVisaColor } from '@/lib/visa';
+import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { geoEqualEarth, geoGraticule10, geoPath } from 'd3-geo';
+import { select } from 'd3-selection';
+import { zoom, zoomIdentity, zoomTransform, ZoomBehavior } from 'd3-zoom';
+import 'd3-transition';
+import { Minus, Plus, Maximize2 } from 'lucide-react';
+import type { Place } from './map/theme';
 
-interface WorldMapSVGProps {
-  selectedMonth: string;
-  selectedCategory: DataCategory;
-  selectedPassportIso3?: string;
+const SPHERE = { type: 'Sphere' } as const;
+const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const isMobile = (w: number) => w < 720;
+// Space the floating UI takes: command bar on top (desktop) or bottom (phones), legend on top (phones).
+const pads = (mobile: boolean) => (mobile ? { top: 70, bottom: 150 } : { top: 84, bottom: 24 });
+
+interface Props {
+  places: Place[];
+  fills: string[];
+  dimmed: boolean[] | null;
+  selected: string;
+  sunLat: number;
+  onSelect: (key: string) => void;
+  onHover: (index: number | null) => void;
+  tipRef: React.RefObject<HTMLDivElement>;
 }
 
-export const WorldMapSVG: React.FC<WorldMapSVGProps> = ({
-  selectedMonth,
-  selectedCategory,
-  selectedPassportIso3,
-}) => {
-  const { worldData, loading: worldDataLoading, error: worldDataError } = useWorldData();
-  const { tourismData, loading: tourismDataLoading, error: tourismDataError } = useTourismData();
-  const { byPassport, daysByPassport, iso3ToName } = useVisaData(selectedCategory === 'visa' ? selectedPassportIso3 : undefined);
+// Memoised so hover, tooltip and drawer updates never re-render ~240 country paths.
+const CountryPaths = memo(({ places, paths, fills, dimmed }: { places: Place[]; paths: string[]; fills: string[]; dimmed: boolean[] | null }) => (
+  <g className="countries">
+    {paths.map((d, i) => (
+      <path key={i} d={d} fill={fills[i]} data-i={i} tabIndex={0} role="button" aria-label={places[i].name}
+        className={dimmed?.[i] ? 'country dim' : 'country'} />
+    ))}
+  </g>
+));
 
-  // Pass visa data to map interactions when in visa mode
-  const { tooltip, handleCountryHover, handleCountryLeave, handleTouchStart, handleTouchEnd } = useMapInteractions({
-    selectedMonth,
-    visaData: selectedCategory === 'visa' && selectedPassportIso3 ? {
-      byPassport,
-      selectedPassportIso3,
-      passportCountryName: iso3ToName[selectedPassportIso3],
-      daysByPassport,
-    } : undefined,
-  });
+export const WorldMapSVG: React.FC<Props> = ({ places, fills, dimmed, selected, sunLat, onSelect, onHover, tipRef }) => {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const gRef = useRef<SVGGElement>(null);
+  const zoomRef = useRef<ZoomBehavior<SVGSVGElement, unknown>>();
+  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
 
-  const { containerRef, svgRef, zoomIn, zoomOut, resetZoom, zoomTo, currentZoom } = useMapZoom();
-  const { isFullscreen, toggleFullscreen } = useFullscreen();
+  useEffect(() => {
+    const ro = new ResizeObserver(([e]) => setSize({ w: e.contentRect.width, h: e.contentRect.height }));
+    ro.observe(wrapRef.current!);
+    return () => ro.disconnect();
+  }, []);
 
-  const projection = createProjection();
-  const pathGenerator = createPathGenerator(projection);
+  // The projection is rebuilt only when the viewport size changes.
+  const { projection, path } = useMemo(() => {
+    const projection = geoEqualEarth();
+    if (size) {
+      const { top, bottom } = pads(isMobile(size.w));
+      projection.fitExtent([[16, top], [size.w - 16, size.h - bottom]], SPHERE);
+    }
+    return { projection, path: geoPath(projection) };
+  }, [size]);
+  const paths = useMemo(() => places.map((p) => path(p.feature) ?? ''), [places, path]);
+  const sphere = useMemo(() => ({ outline: path(SPHERE) ?? '', graticule: path(geoGraticule10()) ?? '' }), [path]);
 
-  const hasInitialZoomed = useRef(false);
+  useEffect(() => {
+    const svg = svgRef.current!;
+    const z = zoom<SVGSVGElement, unknown>().scaleExtent([1, 8]).on('zoom', (e) => {
+      gRef.current!.setAttribute('transform', e.transform.toString());
+      wrapRef.current!.style.setProperty('--k', String(e.transform.k));
+    });
+    zoomRef.current = z;
+    select(svg).call(z);
+    return () => { select(svg).on('.zoom', null); };
+  }, []);
 
-  // Show loading if either world data or tourism data is loading
-  const loading = worldDataLoading || tourismDataLoading;
-  const error = worldDataError || tourismDataError;
+  // Reset the view on resize. Portrait phones start zoomed into the old world instead of a thin strip.
+  const resetView = React.useCallback(() => {
+    if (!size) return;
+    // Pan room beyond the edges so a country flown clear of the drawer stays there when you drag or scroll.
+    const pad = isMobile(size.w) ? size.h * 0.6 : 420;
+    const z = zoomRef.current!.extent([[0, 0], [size.w, size.h]]).translateExtent([[-pad, -pad], [size.w + pad, size.h + pad]]);
+    const { top, bottom } = pads(isMobile(size.w));
+    const [[, y0], [, y1]] = path.bounds(SPHERE);
+    const k = isMobile(size.w) ? Math.min(3, Math.max(1, ((size.h - top - bottom) / (y1 - y0)) * 0.9)) : 1;
+    const [cx, cy] = projection([45, 25])!;
+    select(svgRef.current!).call(z.transform, k > 1 ? zoomIdentity.translate(size.w / 2, (top + size.h - bottom) / 2).scale(k).translate(-cx, -cy) : zoomIdentity);
+  }, [size, path, projection]);
+  useEffect(resetView, [resetView]);
 
-  // Auto-zoom to location on mount
-  React.useEffect(() => {
-    if (loading || !worldData) return;
-    if (hasInitialZoomed.current) return;
+  // The selected country's largest shape (Australia also has Ashmore and Cartier).
+  const sel = useMemo(() => {
+    const idx = places.flatMap((p, i) => (p.key === selected ? [i] : []));
+    return idx.sort((a, b) => path.area(places[b].feature) - path.area(places[a].feature));
+  }, [places, selected, path]);
 
-    // Slight delay to ensure SVG and zoom behavior are fully initialized
-    setTimeout(() => {
-      const zoomToCoords = (lat: number, lon: number) => {
-        const coords = projection([lon, lat]);
-        if (coords) {
-          zoomTo(coords[0], coords[1], 2.5);
-        }
-      };
+  // Fly the selected country clear of the drawer: right panel on desktop, bottom sheet on phones.
+  useEffect(() => {
+    if (!size || !sel.length) return;
+    const svg = svgRef.current!;
+    const t = zoomTransform(svg);
+    const [cx, cy] = path.centroid(places[sel[0]].feature);
+    const [x, y] = t.apply([cx, cy]);
+    const mobile = isMobile(size.w);
+    if (mobile ? y < size.h * 0.36 : x < size.w - 440) return;
+    const k = Math.max(t.k, mobile ? 2.2 : 1.6);
+    const to = mobile ? [size.w / 2, size.h * 0.22] : [(size.w - 420) / 2, size.h / 2];
+    select(svg).transition().duration(reduceMotion() ? 0 : 750)
+      .call(zoomRef.current!.transform, zoomIdentity.translate(to[0], to[1]).scale(k).translate(-cx, -cy));
+  }, [sel, size, path, places]);
 
-      const INDIA_LAT = 20.5937;
-      const INDIA_LON = 78.9629;
+  const sun = useMemo(() => {
+    const line = path({ type: 'LineString', coordinates: Array.from({ length: 121 }, (_, i) => [-180 + i * 3, sunLat]) }) ?? '';
+    const [x, y] = projection([-172, sunLat]) ?? [0, 0];
+    return { line, x, y, label: `☀ Sun overhead · ${Math.abs(sunLat).toFixed(0)}°${sunLat >= 0 ? 'N' : 'S'}` };
+  }, [path, projection, sunLat]);
 
-      if ('geolocation' in navigator) {
-        navigator.geolocation.getCurrentPosition(
-          (position) => {
-            zoomToCoords(position.coords.latitude, position.coords.longitude);
-            hasInitialZoomed.current = true;
-          },
-          (err) => {
-            zoomToCoords(INDIA_LAT, INDIA_LON);
-            hasInitialZoomed.current = true;
-          },
-          { timeout: 5000 }
-        );
-      } else {
-        zoomToCoords(INDIA_LAT, INDIA_LON);
-        hasInitialZoomed.current = true;
-      }
-    }, 100);
-
-    // Mark as zoomed immediately so we don't fire multiple setTimeouts
-    hasInitialZoomed.current = true;
-  }, [loading, worldData, projection, zoomTo]);
-
-  // Show loading state
-  if (loading) {
-    return (
-      <div className="relative w-full h-full bg-blue-100 rounded-lg overflow-hidden shadow-lg flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className="text-gray-600">Loading climate data...</p>
-        </div>
-      </div>
-    );
-  }
-
-  // Show error state
-  if (error) {
-    return (
-      <div className="relative w-full h-full bg-red-50 rounded-lg overflow-hidden shadow-lg flex items-center justify-center">
-        <div className="text-center text-red-600">
-          <p className="font-semibold mb-2">Error loading data</p>
-          <p className="text-sm">{error}</p>
-        </div>
-      </div>
-    );
-  }
-
-  // Fallback simple map if world-atlas fails to load
-  if (!worldData) {
-    return (
-      <FallbackMap
-        selectedMonth={selectedMonth}
-        selectedCategory={selectedCategory}
-        tooltip={tooltip}
-        onCountryHover={handleCountryHover}
-        onCountryLeave={handleCountryLeave}
-      />
-    );
-  }
+  const indexOf = (e: React.SyntheticEvent) => {
+    const i = (e.target as Element).getAttribute?.('data-i');
+    return i === null || i === undefined ? null : Number(i);
+  };
+  const zoomBy = (f: number) => select(svgRef.current!).transition().duration(reduceMotion() ? 0 : 300).call(zoomRef.current!.scaleBy, f);
 
   return (
-    <div className="w-full h-full flex flex-col">
-      {/* Map Container - Full height on desktop, aspect-ratio preserved on mobile */}
-      <div className="relative w-full bg-blue-100 rounded-t-lg md:rounded-lg overflow-hidden shadow-lg flex-1">
-        <div
-          ref={containerRef}
-          className="w-full h-full"
-          style={{ touchAction: 'none' }} // Prevent default touch behaviors
-        >
-          <svg
-            ref={svgRef}
-            width="100%"
-            height="100%"
-            viewBox={MAP_DIMENSIONS.viewBox}
-            preserveAspectRatio={typeof window !== 'undefined' && window.innerWidth < 768 ? "xMidYMid slice" : "xMidYMid meet"}
-            className="w-full h-full cursor-grab active:cursor-grabbing"
-            style={{ touchAction: 'none', pointerEvents: 'all' }}
-          >
-            <g id="map-group">
-              <OceanBackground />
-
-              {/* Countries */}
-              {worldData.features.map((feature: CountryFeature, index) => {
-                const countryPath = pathGenerator(feature as Feature);
-                // Try multiple possible country identifiers
-                const countryId = feature.id;
-                let fillColor: string;
-                let hasData: boolean;
-
-                if (selectedCategory === 'visa' && selectedPassportIso3) {
-                  const iso3Prop = (feature?.properties?.ISO_A3 || feature?.properties?.ADM0_A3) as string | undefined;
-                  const numericId = feature?.id ? String(feature.id) : undefined;
-                  const iso3 = iso3Prop || findCountry(numericId)?.iso3;
-
-                  // Check if this is the passport holder's home country
-                  if (iso3 === selectedPassportIso3) {
-                    fillColor = 'hsl(280, 70%, 50%)'; // Home country - bright purple
-                    hasData = true;
-                  } else {
-                    const visaMap = byPassport[selectedPassportIso3] || {};
-                    const req = (iso3 && visaMap[iso3]) || 'n/a';
-                    fillColor = getVisaColor(req);
-                    hasData = !!iso3 && Object.prototype.hasOwnProperty.call(visaMap, iso3);
-                  }
-                } else {
-                  fillColor = getColorForCountry(countryId, selectedMonth, selectedCategory);
-                  hasData = hasCountryData(countryId, selectedMonth);
-                }
-
-                return (
-                  <path
-                    key={`country-${countryId}-${index}`}
-                    d={countryPath || ''}
-                    fill={fillColor}
-                    stroke="hsl(0, 0%, 100%)"
-                    strokeWidth="0.5"
-                    className={`transition-all duration-300 cursor-pointer ${hasData ? 'hover:stroke-4 hover:stroke-blue-500' : 'hover:stroke-2'
-                      }`}
-                    onMouseEnter={(e) => handleCountryHover(e, countryId)}
-                    onMouseLeave={handleCountryLeave}
-                    onTouchStart={(e) => handleTouchStart(e, countryId)}
-                    onTouchEnd={handleTouchEnd}
-                  />
-                );
-              })}
-
-              <CountryMarkers
-                selectedMonth={selectedMonth}
-                selectedCategory={selectedCategory}
-                projection={projection}
-                onCountryHover={handleCountryHover}
-                onCountryLeave={handleCountryLeave}
-                currentZoom={currentZoom}
-                visaData={selectedCategory === 'visa' && selectedPassportIso3 ? {
-                  byPassport,
-                  selectedPassportIso3,
-                } : undefined}
-              />
-            </g>
-          </svg>
-        </div>
-
-        {/* Zoom Controls - Only visible on larger screens (overlaid) */}
-        <div className="hidden md:block">
-          <ZoomControls
-            onZoomIn={zoomIn}
-            onZoomOut={zoomOut}
-            onReset={resetZoom}
-            onToggleFullscreen={() => toggleFullscreen()}
-            isFullscreen={isFullscreen}
-            currentZoom={currentZoom}
-          />
-        </div>
-
-        <MapTooltip
-          tooltip={tooltip}
-          maxWidth={1000}
-          maxHeight={600}
-        />
-
-        {/* Desktop overlaid controls (Legend and Info) */}
-        <div className="hidden md:block pointer-events-none">
-          <div className="pointer-events-auto">
-            <MapLegend
-              selectedCategory={selectedCategory}
-              countryCount={tourismData.length}
-            />
-          </div>
-          <div className="pointer-events-auto">
-            <MapInfo
-              selectedMonth={selectedMonth}
-              selectedCategory={selectedCategory}
-              countryCount={tourismData.length}
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* Controls Section - Below map on mobile, overlaid on desktop */}
-      <div className="md:hidden bg-white rounded-b-lg shadow-lg">
-        {/* Zoom Controls - Mobile version */}
-        <div className="flex justify-center items-center gap-2 p-3 border-b border-gray-200">
-          <button
-            onClick={zoomOut}
-            className="p-2 hover:bg-gray-100 rounded-md transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed touch-manipulation"
-            disabled={currentZoom <= 1.01}
-            title="Zoom Out"
-          >
-            <span className="text-xl font-bold">−</span>
-          </button>
-          <div className="text-sm text-gray-600 font-mono px-3">
-            {Math.round(currentZoom * 100)}%
-          </div>
-          <button
-            onClick={zoomIn}
-            className="p-2 hover:bg-gray-100 rounded-md transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed touch-manipulation"
-            disabled={currentZoom >= 8}
-            title="Zoom In"
-          >
-            <span className="text-xl font-bold">+</span>
-          </button>
-          <div className="border-l border-gray-300 h-8 mx-2"></div>
-          <button
-            onClick={resetZoom}
-            className="p-2 hover:bg-gray-100 rounded-md transition-colors duration-200 touch-manipulation text-sm"
-            title="Reset Zoom"
-          >
-            Reset
-          </button>
-          <button
-            onClick={() => toggleFullscreen()}
-            className="p-2 hover:bg-gray-100 rounded-md transition-colors duration-200 touch-manipulation text-sm"
-            title="Fullscreen"
-          >
-            ⛶
-          </button>
-        </div>
-
-        {/* Legend and Info - Mobile version */}
-        <div className="grid grid-cols-1 gap-3 p-3">
-          <div className="bg-gray-50 rounded-lg p-3">
-            <h3 className="font-semibold text-sm mb-2">
-              {selectedCategory === 'temperature'
-                ? 'Temperature (°C)'
-                : selectedCategory === 'rainfall'
-                  ? 'Rainfall (mm)'
-                  : selectedCategory === 'bestTime'
-                    ? 'Best time to visit'
-                    : 'Visa requirements'}
-            </h3>
-            <div className="text-xs space-y-2">
-              {selectedCategory === 'temperature' ? (
-                <div className="flex items-center gap-2">
-                  <div className="w-16 h-3 bg-gradient-to-r from-blue-400 to-red-500 rounded"></div>
-                  <span>Cold → Hot</span>
-                </div>
-              ) : selectedCategory === 'rainfall' ? (
-                <div className="flex items-center gap-2">
-                  <div className="w-16 h-3 bg-gradient-to-r from-gray-300 to-blue-600 rounded"></div>
-                  <span>Low → High</span>
-                </div>
-              ) : selectedCategory === 'bestTime' ? (
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <div className="w-3 h-3 bg-green-500 rounded"></div>
-                    <span>Best time</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <div className="w-3 h-3 bg-yellow-500 rounded"></div>
-                    <span>Okay time</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <div className="w-3 h-3 bg-red-500 rounded"></div>
-                    <span>Avoid</span>
-                  </div>
-                </div>
-              ) : (
-                <div className="grid grid-cols-2 gap-x-4 gap-y-1">
-                  <div className="flex items-center gap-2">
-                    <div className="w-3 h-3 rounded" style={{ backgroundColor: 'hsl(280, 70%, 50%)' }}></div>
-                    <span className="font-semibold">Your country</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <div className="w-3 h-3 rounded bg-green-500"></div>
-                    <span>Visa-free</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <div className="w-3 h-3 rounded bg-orange-500"></div>
-                    <span>Visa on arrival</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <div className="w-3 h-3 rounded bg-blue-500"></div>
-                    <span>eVisa/ETA</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <div className="w-3 h-3 rounded bg-red-500"></div>
-                    <span>Sticker visa</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <div className="w-3 h-3 rounded bg-gray-600"></div>
-                    <span>No admission</span>
-                  </div>
-                  <div className="flex items-center gap-2 col-span-2">
-                    <div className="w-3 h-3 rounded bg-gray-300"></div>
-                    <span>No data</span>
-                  </div>
-                </div>
-              )}
-              <div className="flex items-center gap-2 pt-2 border-t border-gray-200">
-                <div className="w-3 h-3 rounded-full bg-blue-500 border border-white"></div>
-                <span>Interactive data points</span>
-              </div>
-              <div className="font-medium text-blue-600">
-                Tap countries for detailed data
-              </div>
-            </div>
-          </div>
-
-          <div className="bg-gray-50 rounded-lg p-3">
-            {selectedCategory !== 'visa' && (
-              <div className="text-sm font-semibold mb-1">{selectedMonth}</div>
-            )}
-            <div className="text-xs text-gray-600 capitalize">
-              {selectedCategory === 'bestTime' ? 'Best time to visit' : selectedCategory} View
-            </div>
-            <div className="text-xs text-gray-500 mt-1">
-              {selectedCategory === 'visa' ? '199 countries' : `${tourismData.length} countries with data`}
-            </div>
-          </div>
-        </div>
+    <div ref={wrapRef} className="map-wrap" aria-label="World map">
+      <svg
+        ref={svgRef}
+        className="map-svg"
+        viewBox={size ? `0 0 ${size.w} ${size.h}` : undefined}
+        onPointerOver={(e) => e.pointerType === 'mouse' && onHover(indexOf(e))}
+        onPointerLeave={() => onHover(null)}
+        onPointerMove={(e) => {
+          if (e.pointerType === 'mouse' && tipRef.current) tipRef.current.style.transform = `translate(${e.clientX + 14}px, ${e.clientY + 14}px)`;
+        }}
+        onClick={(e) => {
+          const i = indexOf(e);
+          if (i !== null) onSelect(places[i].key === selected ? '' : places[i].key);
+        }}
+        onKeyDown={(e) => {
+          const i = indexOf(e);
+          if (i !== null && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onSelect(places[i].key); }
+        }}
+      >
+        <defs>
+          <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur stdDeviation="3" result="b" />
+            <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
+          </filter>
+          <filter id="atmo" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="14" /></filter>
+        </defs>
+        <g ref={gRef}>
+          <path d={sphere.outline} className="map-atmo" />
+          <path d={sphere.outline} className="map-sphere" />
+          <path d={sphere.graticule} className="map-graticule" />
+          <CountryPaths places={places} paths={paths} fills={fills} dimmed={dimmed} />
+          {sel.map((i) => <path key={i} d={paths[i]} className="country-sel" />)}
+          <path d={sun.line} className="sunline" />
+          <text x={sun.x} y={sun.y - 6} className="sunlabel">{sun.label}</text>
+        </g>
+      </svg>
+      <div className="zoomctl" role="group" aria-label="Zoom">
+        <button type="button" className="glass" onClick={() => zoomBy(1.6)} aria-label="Zoom in"><Plus size={16} /></button>
+        <button type="button" className="glass" onClick={() => zoomBy(0.625)} aria-label="Zoom out"><Minus size={16} /></button>
+        <button type="button" className="glass" onClick={resetView} aria-label="Reset view"><Maximize2 size={14} /></button>
       </div>
     </div>
   );

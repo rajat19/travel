@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wanderer · Seasons direction</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,500;9..144,700&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="shared.css">
+<style>
+  /* Registered colours so the whole page can glide between month palettes. */
+  @property --a { syntax: '<color>'; inherits: true; initial-value: #eef3fb; }
+  @property --b { syntax: '<color>'; inherits: true; initial-value: #c8d5ea; }
+  @property --accent { syntax: '<color>'; inherits: true; initial-value: #4a6fa5; }
+  @property --ink { syntax: '<color>'; inherits: true; initial-value: #1d2a44; }
+  :root { transition: --a 1.2s ease, --b 1.2s ease, --accent 1.2s ease, --ink 1.2s ease; --focus: var(--accent); }
+  body { color: var(--ink); font-family: Inter, system-ui, sans-serif; font-size: 14px;
+    background:
+      radial-gradient(circle at 85% 15%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 40%),
+      radial-gradient(circle at 10% 90%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 45%),
+      linear-gradient(160deg, var(--a), var(--b)); }
+  .display { font-family: Fraunces, Georgia, serif; }
+  .watermark { position: fixed; inset: 0; display: grid; place-items: center; z-index: 0; pointer-events: none;
+    font-family: Fraunces, serif; font-weight: 700; font-size: 24vw; letter-spacing: -.05em; color: var(--accent); opacity: .07; }
+  #map { z-index: 1; }
+  .countries { filter: drop-shadow(0 6px 10px rgba(40, 30, 20, .12)); }
+  .country { stroke: rgba(255, 255, 255, .9); stroke-width: .6px; }
+  .country.sel { stroke: var(--ink); stroke-width: 2.4px; }
+  .sunline { fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-dasharray: 2 5; stroke-linecap: round; transition: d .9s ease; }
+  .sunlabel { font: 600 calc(11px / var(--k, 1)) Inter, sans-serif; fill: var(--accent); letter-spacing: .08em; transition: transform .9s ease; }
+
+  #bar, #legend, #drawer, #tip, .zoomctl button, .dial { background: rgba(255, 255, 255, .62); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, .8); box-shadow: 0 12px 40px rgba(40, 30, 20, .12); }
+  #bar { border-radius: 20px; }
+  .brand { font-family: Fraunces, serif; font-size: 20px; font-weight: 500; letter-spacing: -.01em; }
+  .seg button { border-radius: 12px; font-weight: 500; opacity: .7; transition: background .3s, color .3s, opacity .2s; }
+  .seg button:hover { opacity: 1; }
+  .seg button[aria-checked=true] { background: var(--ink); color: var(--a); opacity: 1; }
+  #bar .month { display: none; }
+  .passport span { font-size: 12px; opacity: .7; }
+  .passport select { background: rgba(255, 255, 255, .7); border: 1px solid rgba(0, 0, 0, .08); border-radius: 10px; padding: 6px 8px; }
+  .finder { border-radius: 12px; padding: 7px 12px; border: 1px dashed currentColor; }
+
+  #legend { border-radius: 18px; }
+  #legend h3 { font-family: Fraunces, serif; font-weight: 500; font-size: 18px; }
+  .lg-frame { stroke: rgba(0, 0, 0, .08); }
+  .lg-axis text { fill: var(--ink); opacity: .8; }
+  .lg-axis line { stroke: var(--ink); opacity: .4; }
+  .lg-ptr { fill: var(--ink); }
+  .lg-sw { stroke: rgba(255, 255, 255, .9); }
+  .lg-items li { padding: 2px 4px; }
+  .lg-items li:hover, .lg-items li:focus { background: rgba(255, 255, 255, .6); }
+
+  .zoomctl { top: 40%; }
+  .zoomctl button { border-radius: 12px; font-size: 16px; }
+  #tip { border-radius: 12px; }
+  #tip b { font-family: Fraunces, serif; font-weight: 500; font-size: 15px; }
+
+  #drawer { border-radius: 24px; }
+  .drawer-body h2 { font-family: Fraunces, serif; font-weight: 500; font-size: 30px; letter-spacing: -.01em; }
+  .big span { font-family: Fraunces, serif; font-weight: 300; font-size: 58px; letter-spacing: -.03em; color: var(--accent); }
+  .desc { font-family: Fraunces, serif; font-size: 17px; }
+  .badge { font-weight: 600; }
+  .best-best, .visa-free { background: #2166ac; color: #fff; }
+  .best-okay, .visa-voa, .visa-evisa { background: #92c5de; color: #0b2a44; }
+  .best-avoid, .visa-required { background: #f4a582; color: #4a1c08; }
+  .visa-none { background: #b2182b; color: #fff; }
+  .mini-rain { fill: #4393c3; opacity: .35; }
+  .mini-day { stroke: #d6604d; }
+  .mini-night { stroke: #4393c3; }
+  .mini-dot { fill: #d6604d; }
+  .mini-hl { fill: color-mix(in srgb, var(--accent) 14%, transparent); }
+  .mini-axis text { fill: var(--ink); opacity: .7; }
+  .k-day { background: #d6604d; } .k-night { background: #4393c3; } .k-rain { background: #4393c3; opacity: .4; height: 8px !important; }
+  .region { border-bottom: 1px solid rgba(0, 0, 0, .06); }
+
+  /* The year dial */
+  .dial { position: fixed; z-index: 6; right: 24px; bottom: 24px; width: 260px; height: 260px; border-radius: 50%; touch-action: none; user-select: none; }
+  body.drawer-open .dial { right: 420px; }
+  .dial svg { width: 100%; height: 100%; display: block; cursor: grab; overflow: visible; }
+  .dial svg:active { cursor: grabbing; }
+  .dial .track { fill: none; stroke: color-mix(in srgb, var(--ink) 10%, transparent); stroke-width: 20; }
+  .dial .progress { fill: none; stroke: var(--accent); stroke-width: 20; stroke-linecap: round; opacity: .22; }
+  .dial .bar { transition: d .6s ease, fill .6s ease; }
+  .dial .mlabel { font: 600 10px Inter, sans-serif; fill: var(--ink); opacity: .55; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+  .dial .kl { font: 700 12px Inter, sans-serif; fill: #fff; text-anchor: middle; dominant-baseline: central; pointer-events: none;
+    transform-box: fill-box; transform-origin: center; transition: transform .6s cubic-bezier(.3, .7, .2, 1); }
+  .dial .hand { transition: transform .6s cubic-bezier(.3, .7, .2, 1); }
+  .dial .knob { fill: var(--accent); stroke: #fff; stroke-width: 2.5; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .25)); }
+  .dial .cm { font-family: Fraunces, serif; font-size: 23px; font-weight: 500; fill: var(--ink); text-anchor: middle; }
+  .dial .hemi { font: 500 10px Inter, sans-serif; fill: var(--ink); opacity: .7; text-anchor: middle; letter-spacing: .04em; }
+  .dial .cap { font: 600 9px Inter, sans-serif; fill: var(--ink); opacity: .55; text-anchor: middle; letter-spacing: .1em; text-transform: uppercase; }
+  .dial .playbtn { cursor: pointer; }
+  .dial .playbtn circle { fill: var(--ink); }
+  .dial .playbtn path { fill: var(--a); }
+
+  @media (max-width: 720px) {
+    #bar { border-radius: 22px 22px 0 0; }
+    .dial { width: 150px; height: 150px; right: 10px; bottom: 120px; }
+    body.drawer-open .dial { opacity: 0; pointer-events: none; }
+    .dial .hemi, .dial .cap { display: none; }
+    .dial .cm { font-size: 30px; }
+    .watermark { font-size: 34vw; align-items: start; padding-top: 30vh; }
+    #drawer { border-radius: 24px 24px 0 0; }
+  }
+</style>
+</head>
+<body>
+<div class="watermark" aria-hidden="true" id="wm"></div>
+<div class="dial" role="slider" tabindex="0" aria-label="Month of the year" aria-valuemin="1" aria-valuemax="12"></div>
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js" integrity="sha384-CjloA8y00+1SDAUkjs099PVfnY2KmDC2BZnws9kh8D/lX1s46w6EPhpXdqMfjK6i" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js" integrity="sha384-Ukv1p/xTma6P4/2bY5KzWBw+ydSpXmhCMtyciIQVDJ1RmOxtCYNMF1uXT9T63H67" crossorigin="anonymous"></script>
+<script type="module">
+import { boot, MONTHS, reduceMotion } from './shared.js';
+
+// [top-left, bottom-right, accent, ink] per month, northern-hemisphere feel.
+const PALETTE = [
+  ['#eef3fb', '#c8d5ea', '#4a6fa5', '#1d2a44'], ['#f1eef8', '#d3cbe6', '#6b5aa6', '#241f3d'],
+  ['#fdf0f3', '#d8ecd8', '#c2577a', '#2e2430'], ['#fef6e9', '#cfe9d2', '#3f8f5e', '#22332a'],
+  ['#f6fadf', '#bfe4c6', '#5a8f2c', '#26331f'], ['#fff8db', '#bde7ef', '#c98a00', '#2f2a14'],
+  ['#fff1cc', '#a9dcea', '#d9730d', '#33240f'], ['#ffe9c2', '#f5c58f', '#c8501b', '#3a2312'],
+  ['#fbecd3', '#e8c39a', '#b0612a', '#35240f'], ['#f7dcc0', '#d39a7a', '#a8432a', '#2f1a12'],
+  ['#ece3da', '#b9aa9c', '#7a5c48', '#2a211b'], ['#e9eef5', '#bcc8da', '#3d5a80', '#1b2433'],
+];
+const SEASON = ['Winter', 'Winter', 'Spring', 'Spring', 'Spring', 'Summer', 'Summer', 'Summer', 'Autumn', 'Autumn', 'Autumn', 'Winter'];
+const OPP = { Winter: 'Summer', Summer: 'Winter', Spring: 'Autumn', Autumn: 'Spring' };
+// Sun's declination mid-month: where it stands overhead at noon.
+const sunLat = (m) => 23.44 * Math.sin((2 * Math.PI * ((m - 1) * 30.4 + 15 - 80)) / 365);
+
+let dial, hand, rot = 0;
+const R = 130, TRACK = 80, BAR0 = 96, BARMAX = 30, seg = (2 * Math.PI) / 12;
+
+boot({
+  brand: 'Wanderer',
+  projection: () => d3.geoEqualEarth(),
+  swatchRadius: 7,
+  playMs: 1400,
+  scales: {
+    // ColorBrewer RdYlBu / YlGnBu: both marked colour-blind safe.
+    temp: (t) => d3.interpolateRdYlBu(1 - t),
+    rain: d3.interpolateYlGnBu,
+    best: { best: '#2166ac', okay: '#92c5de', avoid: '#f4a582' },
+    visa: { home: '#6a3d9a', free: '#2166ac', voa: '#4393c3', evisa: '#92c5de', required: '#f4a582', none: '#b2182b' },
+    none: 'rgba(255, 255, 255, .55)',
+  },
+  legendTitle: (l, { month }) => ({ temp: 'Daytime warmth', rain: 'Rainfall', best: 'Best time to go', visa: 'Visa access' })[l] + (l === 'visa' ? '' : ` · ${month()}`),
+  decorate({ below, above, path }) {
+    below.append('path').datum({ type: 'Sphere' }).attr('d', path).attr('fill', 'rgba(255,255,255,.28)').attr('stroke', 'rgba(255,255,255,.85)').attr('stroke-width', 1.2);
+    below.append('path').datum(d3.geoGraticule10()).attr('d', path).attr('fill', 'none').attr('stroke', 'rgba(255,255,255,.6)').attr('stroke-width', .5);
+    above.append('path').attr('class', 'sunline');
+    above.append('text').attr('class', 'sunlabel');
+  },
+  mount(api) {
+    const { set, data } = api;
+    const host = document.querySelector('.dial');
+    dial = d3.select(host).append('svg').attr('viewBox', `${-R} ${-R} ${2 * R} ${2 * R}`);
+    dial.append('g').attr('class', 'bars');
+    dial.append('circle').attr('class', 'track').attr('r', TRACK);
+    dial.append('path').attr('class', 'progress');
+    dial.append('g').selectAll('text').data(MONTHS).join('text').attr('class', 'mlabel')
+      .attr('x', (m, i) => Math.sin(i * seg) * TRACK).attr('y', (m, i) => -Math.cos(i * seg) * TRACK).text((m) => m[0]);
+    hand = dial.append('g').attr('class', 'hand');
+    hand.append('circle').attr('class', 'knob').attr('cy', -TRACK).attr('r', 13);
+    hand.append('text').attr('class', 'kl').attr('y', -TRACK);
+    dial.append('text').attr('class', 'cap').attr('y', -30);
+    dial.append('text').attr('class', 'cm').attr('y', -2);
+    dial.append('text').attr('class', 'hemi').attr('y', 16);
+    const play = dial.append('g').attr('class', 'playbtn').attr('transform', 'translate(0,38)').attr('role', 'button').attr('aria-label', 'Play the year')
+      .on('pointerdown', (e) => e.stopPropagation()).on('click', () => api.togglePlay());
+    play.append('circle').attr('r', 13);
+    play.append('path');
+    // Drag anywhere on the ring to spin the year.
+    const toMonth = (e) => {
+      const b = host.getBoundingClientRect();
+      const a = Math.atan2(e.clientX - (b.left + b.width / 2), -(e.clientY - (b.top + b.height / 2)));
+      return ((Math.round(((a + 2 * Math.PI) % (2 * Math.PI)) / seg) % 12) + 12) % 12 + 1;
+    };
+    let dragging = false;
+    host.addEventListener('pointerdown', (e) => { dragging = true; host.setPointerCapture(e.pointerId); api.stopPlay(); set({ m: toMonth(e) }); });
+    host.addEventListener('pointermove', (e) => { if (dragging) { const m = toMonth(e); if (m !== api.state.m) set({ m }); } });
+    host.addEventListener('pointerup', () => { dragging = false; });
+    host.addEventListener('keydown', (e) => {
+      const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+      if (d) { e.preventDefault(); e.stopPropagation(); api.stopPlay(); set({ m: ((api.state.m - 1 + d + 12) % 12) + 1 }); }
+    });
+    // World rhythm: how many countries are at their best in each month.
+    api.bestCount = MONTHS.map((m) => data.features.filter((f) => f.climate?.monthlyData[m]?.bestTime === 'best').length);
+  },
+  update(api) {
+    const { state, path, projection, data, theme } = api;
+    const m = state.m, i = m - 1, root = document.documentElement.style;
+    ['--a', '--b', '--accent', '--ink'].forEach((k, j) => root.setProperty(k, PALETTE[i][j]));
+    document.getElementById('wm').textContent = MONTHS[i];
+    // Sun line
+    const lat = sunLat(m);
+    d3.select('.sunline').attr('d', path({ type: 'LineString', coordinates: d3.range(-180, 181, 3).map((lon) => [lon, lat]) }));
+    const [lx, ly] = projection([-172, lat]);
+    d3.select('.sunlabel').attr('x', lx).attr('y', ly - 6).text(`☀ Sun overhead · ${Math.abs(lat).toFixed(0)}°${lat >= 0 ? 'N' : 'S'}`);
+    // Dial hand: rotate the short way round so Dec → Jan doesn't spin backwards.
+    const target = i * 30;
+    rot += ((((target - rot) % 360) + 540) % 360) - 180;
+    hand.style('transform', `rotate(${rot}deg)`).style('transition', reduceMotion() ? 'none' : null);
+    const prog = d3.path();
+    prog.arc(0, 0, TRACK, -Math.PI / 2, -Math.PI / 2 + i * seg + 0.001);
+    dial.select('.progress').attr('d', prog);
+    // Counter-rotate the knob's letter so it stays upright while the hand turns.
+    hand.select('.kl').text(MONTHS[i][0]).style('transform', `rotate(${-rot}deg)`).style('transition', reduceMotion() ? 'none' : null);
+    const f = data.features.find((x) => x.key === state.c && x.climate);
+    const [lo, hi] = d3.extent(api.bestCount);
+    const bars = MONTHS.map((mm, j) => {
+      const d = f?.climate.monthlyData[mm];
+      return f
+        ? { len: ((d.avgDayTemp + 10) / 50) * BARMAX, fill: theme.scales.best[d.bestTime] }
+        : { len: 4 + ((api.bestCount[j] - lo) / (hi - lo || 1)) * (BARMAX - 4), fill: j === i ? 'var(--accent)' : 'color-mix(in srgb, var(--ink) 25%, transparent)' };
+    });
+    const barArc = d3.arc().cornerRadius(3).padAngle(0.05);
+    dial.select('.bars').selectAll('path').data(bars).join('path').attr('class', 'bar')
+      .attr('d', (b, j) => barArc({ innerRadius: BAR0, outerRadius: BAR0 + Math.max(3, b.len), startAngle: j * seg - seg / 2, endAngle: j * seg + seg / 2 }))
+      .attr('fill', (b) => b.fill);
+    dial.select('.cap').text(f ? `${f.name}'s year` : `${api.bestCount[i]} at their best`);
+    dial.select('.cm').text(MONTHS[i]);
+    dial.select('.hemi').text(`N ${SEASON[i]} · S ${OPP[SEASON[i]]}`);
+    dial.select('.playbtn path').attr('d', document.querySelector('.play').getAttribute('aria-pressed') === 'true' ? 'M-5,-6h3.5v12h-3.5zM1.5,-6h3.5v12h-3.5z' : 'M-4,-6.5L6.5,0L-4,6.5Z');
+    document.querySelector('.dial').setAttribute('aria-valuenow', m);
+    document.querySelector('.dial').setAttribute('aria-valuetext', MONTHS[i]);
+  },
+});
+</script>
+</body>
+</html>

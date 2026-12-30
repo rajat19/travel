@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wanderer · Atlas direction</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap">
+<link rel="stylesheet" href="shared.css">
+<style>
+  :root { --paper: #efe3c6; --paper-2: #e6d6b2; --ink: #3a2c1d; --ink-soft: #6e5a40; --sea: #dcdcc4; --rust: #9a3f26; --focus: #9a3f26; }
+  body { background: var(--paper); color: var(--ink); font-family: 'EB Garamond', Georgia, serif; font-size: 15px; }
+  /* Paper grain + foxing stains + vignette, laid over the map so the whole sheet reads as one print. */
+  body::after { content: ''; position: fixed; inset: 0; z-index: 2; pointer-events: none; mix-blend-mode: multiply;
+    background:
+      radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(90, 60, 20, .28) 100%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .4 0 0 0 0 .2 0 0 0 -1.6 1.05'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23s)'/%3E%3C/svg%3E"),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .22 0 0 0 0 .12 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    opacity: .9; }
+  #bar, #legend, #drawer, .zoomctl, #tip, .cartouche { z-index: 12; }
+  .sc { font-family: 'IM Fell English SC', serif; letter-spacing: .04em; }
+
+  .country { stroke: #5b4630; stroke-width: .6px; stroke-opacity: .65; }
+  .country.sel { stroke: var(--rust); stroke-width: 2.4px; stroke-opacity: 1; }
+  .countries { filter: url(#rough); }
+  .sea-label { font-family: 'IM Fell English', serif; font-style: italic; fill: var(--ink-soft); letter-spacing: .35em; font-size: calc(15px / var(--k, 1)); opacity: .75; }
+  .sea-label.small { font-size: calc(10px / var(--k, 1)); letter-spacing: .2em; }
+  .sea-label.n { font-size: calc(14px / var(--k, 1)); font-style: normal; letter-spacing: 0; }
+
+  /* Command bar: a printed label strip with a double rule */
+  #bar { background: var(--paper); border: 1px solid var(--ink); box-shadow: 0 0 0 3px var(--paper), 0 0 0 4px var(--ink), 0 8px 24px rgba(60, 40, 10, .25); border-radius: 2px; }
+  .brand { font-family: 'IM Fell English SC', serif; font-size: 20px; font-weight: 400; letter-spacing: .06em; padding-right: 6px; border-right: 1px solid var(--ink-soft); }
+  .seg button { font-family: 'IM Fell English SC', serif; font-size: 16px; color: var(--ink-soft); position: relative; }
+  .seg button[aria-checked=true] { color: var(--ink); }
+  .seg button[aria-checked=true]::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: 2px; height: 6px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 6' preserveAspectRatio='none'%3E%3Cpath d='M1 4 C 20 1, 40 5, 60 3 S 90 2, 99 3.5' fill='none' stroke='%239a3f26' stroke-width='1.6'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
+  .month output { font-family: 'IM Fell English SC', serif; font-size: 17px; }
+  .month input { accent-color: var(--rust); }
+  .play { border: 1px solid var(--ink-soft); border-radius: 50%; font-size: 11px; background: var(--paper-2); }
+  .passport span { font-style: italic; color: var(--ink-soft); }
+  .passport select { background: var(--paper); border: 0; border-bottom: 1px solid var(--ink-soft); padding: 4px 2px; }
+  .finder { font-style: italic; }
+
+  /* Legend as a cartouche */
+  #legend { background: rgba(239, 227, 198, .94); border: 1px solid var(--ink); box-shadow: 0 0 0 4px rgba(239, 227, 198, .94), 0 0 0 5px var(--ink-soft); padding: 14px 18px 12px; }
+  #legend h3 { font-family: 'IM Fell English', serif; font-weight: 400; font-size: 20px; }
+  #legend h3 em { font-family: 'IM Fell English SC', serif; font-style: normal; font-size: 13px; color: var(--rust); display: block; letter-spacing: .12em; }
+  .lg-ramp { filter: url(#rough); }
+  .lg-frame { stroke: var(--ink); stroke-width: 1; filter: url(#rough); }
+  .lg-axis text { font-family: 'IM Fell English', serif; font-size: 12px; fill: var(--ink); }
+  .lg-axis line { stroke: var(--ink); }
+  .lg-ptr { fill: var(--rust); }
+  .lg-sw { stroke: var(--ink); stroke-width: .8; filter: url(#rough); }
+  .lg-items li { font-size: 14px; }
+  .lg-note { font-style: italic; }
+
+  .zoomctl button { background: var(--paper); border: 1px solid var(--ink-soft); font-family: 'IM Fell English', serif; font-size: 18px; }
+
+  #tip { background: var(--paper); border: 1px solid var(--ink); box-shadow: 3px 3px 0 rgba(58, 44, 29, .25); font-size: 14px; }
+  #tip b { font-family: 'IM Fell English', serif; font-weight: 400; font-size: 16px; }
+
+  #drawer { background: #efe3c6; border: 1px solid var(--ink); box-shadow: 0 0 0 5px rgba(240, 228, 200, .97), 0 0 0 6px var(--ink-soft), 0 20px 40px rgba(60, 40, 10, .3); top: 96px; right: 24px; bottom: 24px; }
+  .drawer-body h2 { font-family: 'IM Fell English', serif; font-weight: 400; font-size: 32px; }
+  .eyebrow { font-family: 'IM Fell English SC', serif; letter-spacing: .14em; font-size: 13px; text-transform: none; color: var(--rust); opacity: 1; border-bottom: 1px solid rgba(58, 44, 29, .3); padding-bottom: 3px; }
+  .big span { font-family: 'EB Garamond', serif; font-size: 52px; }
+  .desc { font-style: italic; font-size: 17px; }
+  .badge { border: 1px solid var(--ink); font-family: 'IM Fell English SC', serif; font-size: 13px; }
+  .best-best, .visa-free { background: #3f6f73; color: #f4ead3; }
+  .best-okay, .visa-voa, .visa-evisa { background: #d7b56d; }
+  .best-avoid, .visa-required, .visa-none { background: repeating-linear-gradient(45deg, #efe3c6 0 3px, #b8735a 3px 4px); }
+  .mini-rain { fill: #5a8b8e; opacity: .45; }
+  .mini-day { stroke: var(--rust); }
+  .mini-night { stroke: var(--ink-soft); }
+  .mini-dot { fill: var(--rust); }
+  .mini-hl { fill: rgba(154, 63, 38, .1); stroke: rgba(154, 63, 38, .4); stroke-dasharray: 2 2; }
+  .mini-axis text { font-family: 'IM Fell English', serif; fill: var(--ink-soft); font-size: 11px; }
+  .k-day { background: var(--rust); } .k-night { background: var(--ink-soft); } .k-rain { background: #5a8b8e; height: 8px !important; }
+  .region { border-bottom: 1px dotted rgba(58, 44, 29, .35); }
+
+  .cartouche { position: fixed; right: 26px; bottom: 22px; text-align: center; pointer-events: none; color: var(--ink); }
+  .cartouche .t { font-family: 'IM Fell English SC', serif; font-size: 30px; letter-spacing: .1em; line-height: 1; }
+  .cartouche .s { font-family: 'IM Fell English', serif; font-style: italic; font-size: 15px; }
+  .cartouche .m { font-family: 'IM Fell English SC', serif; font-size: 13px; letter-spacing: .3em; color: var(--rust); margin-top: 4px; }
+  body.drawer-open .cartouche { opacity: 0; }
+
+  @media (max-width: 720px) {
+    #bar { box-shadow: 0 0 0 3px var(--paper), 0 0 0 4px var(--ink), 0 -6px 18px rgba(60, 40, 10, .2); border-radius: 0; }
+    .seg button { font-size: 14px; }
+    #legend h3 { font-size: 16px; }
+    #legend h3 em { display: none; }
+    .cartouche { display: none; }
+    #drawer { top: auto; right: 0; bottom: 0; box-shadow: 0 0 0 5px rgba(240, 228, 200, .97), 0 0 0 6px var(--ink-soft), 0 -10px 30px rgba(60, 40, 10, .3); }
+  }
+</style>
+</head>
+<body>
+<div class="cartouche" aria-hidden="true">
+  <div class="t">Wanderer</div>
+  <div class="s">A Climatic &amp; Itinerant Atlas of the World</div>
+  <div class="m" id="mensis"></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js" integrity="sha384-CjloA8y00+1SDAUkjs099PVfnY2KmDC2BZnws9kh8D/lX1s46w6EPhpXdqMfjK6i" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js" integrity="sha384-Ukv1p/xTma6P4/2bY5KzWBw+ydSpXmhCMtyciIQVDJ1RmOxtCYNMF1uXT9T63H67" crossorigin="anonymous"></script>
+<script type="module">
+import { boot, MONTHS } from './shared.js';
+const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+const PLATES = { temp: ['Plate I', 'Warmth of the Day'], rain: ['Plate II', 'Rains of the Month'], best: ['Plate III', 'Fairness of the Season'], visa: ['Plate IV', 'Passage & Entry'] };
+
+boot({
+  brand: 'Wanderer',
+  projection: () => d3.geoNaturalEarth1(),
+  swatchRadius: 7,
+  scales: {
+    // Diverging ink-blue → parchment → vermilion: blue/orange, safe for red-green colour blindness.
+    temp: d3.interpolateRgbBasis(['#2f4a6d', '#5f86a8', '#a9bfbf', '#eadcb3', '#e2a868', '#c0633b', '#8e2f1f']),
+    rain: d3.interpolateRgbBasis(['#efe3c4', '#cfd3b0', '#93b2a2', '#5a8b8e', '#2f5f70', '#1e3c50']),
+    // Ordered by ink density: deep verdigris (go) → ochre → hatched blank paper (avoid).
+    best: { best: '#3f6f73', okay: '#d7b56d', avoid: 'url(#hatch)' },
+    visa: { home: '#6d4a7e', free: '#2f5f70', voa: '#5a8b8e', evisa: '#a3bba8', required: '#dcc188', none: 'url(#hatch-dense)' },
+    none: '#e4d7b7',
+  },
+  legendTitle: (l) => `<em>${PLATES[l][0]}</em>${PLATES[l][1]}`,
+  mount({ defs }) {
+    // Wobbly hand-inked edges.
+    defs.html(`
+      <filter id="rough" x="-2%" y="-2%" width="104%" height="104%">
+        <feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="7" result="n"/>
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2"/>
+      </filter>
+      <pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <rect width="5" height="5" fill="#eadcbc"/><line x1="0" y1="0" x2="0" y2="5" stroke="#a8644c" stroke-width="1"/>
+      </pattern>
+      <pattern id="hatch-dense" width="3.5" height="3.5" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+        <rect width="3.5" height="3.5" fill="#d9b9a2"/><line x1="0" y1="0" x2="0" y2="3.5" stroke="#7d2f1c" stroke-width="1.3"/>
+      </pattern>`);
+  },
+  decorate({ below, above, path, projection, data }) {
+    const sphere = { type: 'Sphere' };
+    below.append('path').datum(sphere).attr('d', path).attr('fill', '#dcdcc4');
+    // Concentric coastal water-lines, the old engraver's trick.
+    const clip = below.append('clipPath').attr('id', 'sphere-clip');
+    clip.append('path').datum(sphere).attr('d', path);
+    const water = below.append('g').attr('clip-path', 'url(#sphere-clip)');
+    [[22, .16], [15, .24], [9, .32], [4.5, .45]].forEach(([w, o]) => {
+      water.append('path').datum(data.land).attr('d', path).attr('fill', 'none').attr('stroke', '#55705f').attr('stroke-opacity', o).attr('stroke-width', w).attr('stroke-linejoin', 'round');
+      water.append('path').datum(data.land).attr('d', path).attr('fill', 'none').attr('stroke', '#dcdcc4').attr('stroke-width', w - 1.3).attr('stroke-linejoin', 'round');
+    });
+    below.append('path').datum(d3.geoGraticule10()).attr('d', path).attr('fill', 'none').attr('stroke', '#6e5a40').attr('stroke-opacity', .35).attr('stroke-width', .6).attr('stroke-dasharray', '1 3');
+    // Tropics and equator, drawn as an engraver would.
+    const parallel = (lat) => ({ type: 'LineString', coordinates: d3.range(-180, 181, 2).map((lon) => [lon, lat]) });
+    [[23.44, 'Tropic of Cancer'], [0, 'Equator'], [-23.44, 'Tropic of Capricorn']].forEach(([lat, name]) => {
+      below.append('path').datum(parallel(lat)).attr('d', path).attr('fill', 'none').attr('stroke', '#9a3f26').attr('stroke-opacity', .45).attr('stroke-width', .8).attr('stroke-dasharray', lat ? '6 3' : 'none');
+      const [x, y] = projection([-28, lat]);
+      below.append('text').attr('x', x).attr('y', y - 4).attr('class', 'sea-label small').text(name);
+    });
+    // Neatline: double rule around the sphere.
+    above.append('path').datum(sphere).attr('d', path).attr('fill', 'none').attr('stroke', '#3a2c1d').attr('stroke-width', 3.2);
+    above.append('path').datum(sphere).attr('d', path).attr('fill', 'none').attr('stroke', '#efe3c6').attr('stroke-width', 1.4);
+    [[-150, 8, 'Pacific Ocean'], [-38, 22, 'Atlantic Ocean'], [78, -30, 'Indian Ocean']].forEach(([lon, lat, t]) => {
+      const [x, y] = projection([lon, lat]);
+      above.append('text').attr('class', 'sea-label').attr('x', x).attr('y', y).attr('text-anchor', 'middle').text(t);
+    });
+    // Compass rose in the South Pacific.
+    const [cx, cy] = projection([-128, -42]);
+    const r = 34;
+    const rose = above.append('g').attr('transform', `translate(${cx},${cy})`).attr('opacity', .85);
+    rose.append('circle').attr('r', r * 1.08).attr('fill', 'none').attr('stroke', '#3a2c1d').attr('stroke-width', .8);
+    rose.append('circle').attr('r', r * .98).attr('fill', 'none').attr('stroke', '#3a2c1d').attr('stroke-width', .4);
+    for (let i = 0; i < 8; i++) {
+      const long = i % 2 === 0, len = long ? r : r * .58, a = (i * Math.PI) / 4;
+      const pt = (ang, rad) => [Math.sin(ang) * rad, -Math.cos(ang) * rad];
+      const tip = pt(a, len), left = pt(a - .3, len * .22), right = pt(a + .3, len * .22);
+      rose.append('path').attr('d', `M0,0L${left}L${tip}Z`).attr('fill', long ? '#3a2c1d' : '#6e5a40');
+      rose.append('path').attr('d', `M0,0L${right}L${tip}Z`).attr('fill', '#efe3c6').attr('stroke', '#3a2c1d').attr('stroke-width', .5);
+    }
+    rose.append('text').attr('y', -r - 6).attr('text-anchor', 'middle').attr('class', 'sea-label n').text('N');
+  },
+  update({ state }) {
+    document.getElementById('mensis').textContent = `Mensis ${ROMAN[state.m - 1]} · ${MONTHS[state.m - 1]}`;
+  },
+});
+</script>
+</body>
+</html>
