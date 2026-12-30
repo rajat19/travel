@@ -1,6 +1,6 @@
 import React from 'react';
 import { Thermometer, Cloud, Calendar, BadgeCheck, LucideIcon } from 'lucide-react';
-import { DataCategory } from '@/lib/firebaseDataLoader';
+import { DataCategory } from '@/lib/data';
 
 interface CategoryFilterProps {
   selectedCategory: DataCategory;

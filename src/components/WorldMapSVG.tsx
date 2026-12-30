@@ -1,6 +1,6 @@
-import React, { useMemo, useRef } from 'react';
+import React, { useRef } from 'react';
 import { Feature } from 'geojson';
-import { DataCategory } from '@/lib/firebaseDataLoader';
+import { DataCategory, findCountry } from '@/lib/data';
 import { createProjection, createPathGenerator, MAP_DIMENSIONS, getColorForCountry, hasCountryData } from '@/lib';
 import { useWorldData, useMapInteractions, useMapZoom, useTourismData, useFullscreen } from '@/hooks';
 import { CountryFeature } from '@/types';
@@ -14,7 +14,7 @@ import {
   ZoomControls
 } from '@/components/map';
 import { useVisaData } from '@/hooks/useVisaData';
-import { getVisaColor, buildNumericToIso3Map } from '@/lib/visa';
+import { getVisaColor } from '@/lib/visa';
 
 interface WorldMapSVGProps {
   selectedMonth: string;
@@ -29,8 +29,7 @@ export const WorldMapSVG: React.FC<WorldMapSVGProps> = ({
 }) => {
   const { worldData, loading: worldDataLoading, error: worldDataError } = useWorldData();
   const { tourismData, loading: tourismDataLoading, error: tourismDataError } = useTourismData();
-  const { byPassport, iso3ToName } = useVisaData();
-  const numericToIso3 = useMemo(() => buildNumericToIso3Map(), []);
+  const { byPassport, daysByPassport, iso3ToName } = useVisaData(selectedCategory === 'visa' ? selectedPassportIso3 : undefined);
 
   // Pass visa data to map interactions when in visa mode
   const { tooltip, handleCountryHover, handleCountryLeave, handleTouchStart, handleTouchEnd } = useMapInteractions({
@@ -39,7 +38,7 @@ export const WorldMapSVG: React.FC<WorldMapSVGProps> = ({
       byPassport,
       selectedPassportIso3,
       passportCountryName: iso3ToName[selectedPassportIso3],
-      numericToIso3,
+      daysByPassport,
     } : undefined,
   });
 
@@ -163,7 +162,7 @@ export const WorldMapSVG: React.FC<WorldMapSVGProps> = ({
                 if (selectedCategory === 'visa' && selectedPassportIso3) {
                   const iso3Prop = (feature?.properties?.ISO_A3 || feature?.properties?.ADM0_A3) as string | undefined;
                   const numericId = feature?.id ? String(feature.id) : undefined;
-                  const iso3 = iso3Prop || (numericId ? numericToIso3[numericId] : undefined);
+                  const iso3 = iso3Prop || findCountry(numericId)?.iso3;
 
                   // Check if this is the passport holder's home country
                   if (iso3 === selectedPassportIso3) {

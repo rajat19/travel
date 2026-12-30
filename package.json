@@ -8,12 +8,15 @@
   "scripts": {
     "predeploy": "npm run build",
     "deploy": "gh-pages -d dist",
+    "predev": "npm run build:data",
     "dev": "vite",
-    "build": "vite build",
-    "build:dev": "vite build --mode development",
+    "build": "npm run build:data && vite build",
+    "build:dev": "npm run build:data && vite build --mode development",
+    "build:data": "node --import tsx scripts/build_data.ts",
     "lint": "eslint .",
     "preview": "vite preview",
-    "validate-data": "tsx scripts/validate_data.ts"
+    "validate-data": "node --import tsx scripts/build_data.ts --check",
+    "review-climate": "node --import tsx scripts/review_climate.ts"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.56.2",
@@ -26,7 +29,6 @@
     "d3-selection": "^3.0.0",
     "d3-transition": "^3.0.1",
     "d3-zoom": "^3.0.0",
-    "firebase": "^12.0.0",
     "lucide-react": "^0.462.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
@@ -47,6 +49,7 @@
     "eslint": "^9.9.0",
     "eslint-plugin-react-hooks": "^5.1.0-rc.0",
     "eslint-plugin-react-refresh": "^0.4.9",
+    "firebase": "^12.0.0",
     "gh-pages": "^6.3.0",
     "globals": "^15.9.0",
     "postcss": "^8.4.47",
@@ -54,6 +57,7 @@
     "tsx": "^4.20.3",
     "typescript": "^5.5.3",
     "typescript-eslint": "^8.0.1",
-    "vite": "^7.0.6"
+    "vite": "^7.0.6",
+    "zod": "^4.6.7"
   }
 }

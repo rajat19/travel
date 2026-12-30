@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { MonthSelector } from './MonthSelector';
 import { CategoryFilter } from './CategoryFilter';
 import { WorldMapSVG } from './WorldMapSVG';
-import { DataCategory } from '@/lib/firebaseDataLoader';
+import { DataCategory } from '@/lib/data';
 import { useFullscreen } from '@/hooks';
 import { Globe, TrendingUp } from 'lucide-react';
 import { VisaSelector } from './VisaSelector';

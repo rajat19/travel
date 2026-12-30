@@ -1,6 +1,6 @@
 // Barrel exports for lib utilities
-export { mapCountryCode, hasTourismData, hasCountryData } from './firebaseDataLoader';
-export type { DataCategory } from './firebaseDataLoader';
+export { mapCountryCode, hasCountryData, findCountry } from './data';
+export type { DataCategory, CountryEntry } from './data';
 export { 
   createProjection, 
   createPathGenerator, 

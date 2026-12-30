@@ -1,5 +1,5 @@
 import { useState, useRef } from 'react';
-import { getCountriesData, mapCountryCode } from '@/lib/firebaseDataLoader';
+import { getCountriesData, mapCountryCode, findCountry } from '@/lib/data';
 import { TooltipData } from '@/components/map/MapTooltip';
 import { VisaCategory } from '@/lib/visa';
 
@@ -9,7 +9,7 @@ interface UseMapInteractionsOptions {
     byPassport: Record<string, Record<string, VisaCategory>>;
     selectedPassportIso3?: string;
     passportCountryName?: string;
-    numericToIso3: Record<string, string>;
+    daysByPassport: Record<string, Record<string, number>>;
   };
 }
 
@@ -61,16 +61,13 @@ export const useMapInteractions = (options: UseMapInteractionsOptions | string) 
     
     // Get visa requirement if in visa mode
     let visaRequirement: VisaCategory | undefined;
+    let visaDays: number | undefined;
     if (visaData?.selectedPassportIso3) {
-      // Try to get ISO3 for the hovered country
-      const iso3Prop = mapCountryCode(countryId); // This might not give ISO3, so we need to check
-      // For better matching, check if we can get ISO3 from numeric ID
-      const numericId = String(countryId);
-      const iso3 = visaData.numericToIso3[numericId] || iso3Prop;
-      
+      // countryId is a world-atlas numeric id (map) or an iso2 code (markers)
+      const iso3 = findCountry(countryId)?.iso3;
       if (iso3) {
-        const visaMap = visaData.byPassport[visaData.selectedPassportIso3] || {};
-        visaRequirement = visaMap[iso3] || 'n/a';
+        visaRequirement = visaData.byPassport[visaData.selectedPassportIso3]?.[iso3] || 'n/a';
+        visaDays = visaData.daysByPassport[visaData.selectedPassportIso3]?.[iso3];
       }
     }
     
@@ -88,6 +85,7 @@ export const useMapInteractions = (options: UseMapInteractionsOptions | string) 
       selectedMonth: selectedMonth,
       // NEW: Pass visa data if available
       visaRequirement,
+      visaDays,
       passportCountry: visaData?.passportCountryName,
     });
   };

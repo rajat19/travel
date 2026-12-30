@@ -1,6 +1,10 @@
-import { collection, getDocs, doc, updateDoc } from 'firebase/firestore';
-import { db } from '../src/lib/firebase';
+// Ask a local Ollama model to sanity-check data/climate.json, then apply the fixes you approve.
+// Usage: npm run review-climate, then review with `git diff data/climate.json` and `npm run validate-data`.
+import { readFileSync, writeFileSync } from 'node:fs';
 import * as readline from 'readline';
+import type { ClimateFile, CountryEntry } from '../src/lib/data';
+
+const CLIMATE = 'data/climate.json';
 
 // Configuration
 const OLLAMA_URL = 'http://127.0.0.1:11434/api/generate';
@@ -90,20 +94,20 @@ async function validateWithOllama(countryName: string, monthlyData: any): Promis
 }
 
 async function main() {
-    console.log('Fetching countries data from Firebase...');
-    const countriesCollection = collection(db, "countries");
-    const snapshot = await getDocs(countriesCollection);
+    const climate: ClimateFile = JSON.parse(readFileSync(CLIMATE, 'utf8'));
+    const registry: CountryEntry[] = JSON.parse(readFileSync('data/countries.json', 'utf8'));
+    const names = new Map(registry.map(c => [c.iso2, c.name]));
 
     const requiredUpdates: { id: string, name: string, oldData: any, modifications: Modifications }[] = [];
 
     // Process a limited number of countries by default to prevent long execution times, 
     // unless the user changes this script.
-    const docs = snapshot.docs;
+    const docs = Object.entries(climate);
 
     console.log(`Found ${docs.length} countries. Starting validation...`);
 
-    for (const countryDoc of docs) {
-        const data = countryDoc.data();
+    for (const [code, entry] of docs) {
+        const data = { name: names.get(code) ?? code, monthlyData: entry.monthlyData };
         console.log(`Validating ${data.name}...`);
 
         const result = await validateWithOllama(data.name, data.monthlyData);
@@ -111,7 +115,7 @@ async function main() {
         if (result && !result.isValid && result.modifications && Object.keys(result.modifications).length > 0) {
             console.log(`Modifications found for ${data.name}.`);
             requiredUpdates.push({
-                id: countryDoc.id,
+                id: code,
                 name: data.name,
                 oldData: data.monthlyData,
                 modifications: result.modifications
@@ -131,12 +135,11 @@ async function main() {
     }
 
     console.log('\n-------------------------------------');
-    const answer = await askQuestion(`Do you want to apply these ${requiredUpdates.length} modifications to Firebase? (y/N): `);
+    const answer = await askQuestion(`Do you want to apply these ${requiredUpdates.length} modifications to ${CLIMATE}? (y/N): `);
 
     if (answer.toLowerCase() === 'y' || answer.toLowerCase() === 'yes') {
         console.log('Applying updates...');
         for (const update of requiredUpdates) {
-            const countryRef = doc(db, "countries", update.id);
             // Merge modifications into oldData
             const newData = { ...update.oldData };
             for (const [month, changes] of Object.entries(update.modifications)) {
@@ -144,15 +147,10 @@ async function main() {
                     newData[month] = { ...newData[month], ...changes };
                 }
             }
-
-            try {
-                await updateDoc(countryRef, { monthlyData: newData });
-                console.log(`Successfully updated ${update.name}.`);
-            } catch (error) {
-                console.error(`Failed to update ${update.name}:`, error);
-                console.error(`If this is a permission error, Firestore rules might be blocking unauthenticated writes.`);
-            }
+            climate[update.id].monthlyData = newData;
+            console.log(`Updated ${update.name}.`);
         }
+        writeFileSync(CLIMATE, JSON.stringify(climate, null, 2) + '\n');
         console.log('All updates complete.');
     } else {
         console.log('Updates cancelled.');

@@ -15,7 +15,7 @@ export const VisaSelector: React.FC<VisaSelectorProps> = ({
   selectedDestinationIso3,
   onDestinationChange,
 }) => {
-  const { loading, error, passports, iso3ToName, byPassport } = useVisaData();
+  const { loading, error, passports, iso3ToName, byPassport } = useVisaData(selectedPassportIso3);
   const [searchTerm, setSearchTerm] = useState('');
   const [isOpen, setIsOpen] = useState(false);
   const [isFocused, setIsFocused] = useState(false);

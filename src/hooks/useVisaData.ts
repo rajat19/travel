@@ -1,112 +1,60 @@
 import { useEffect, useMemo, useState } from 'react';
-import { normalizeVisaRequirement, VisaCategory, buildIso3ToNameMap } from '@/lib/visa';
-
-export interface VisaRowIso3 {
-  passport: string;    // ISO3
-  destination: string; // ISO3
-  requirement: VisaCategory;
-}
+import { loadRegistry, loadVisa, CountryEntry, VisaFile } from '@/lib/data';
+import { VisaCategory } from '@/lib/visa';
 
 export interface UseVisaDataReturn {
-  loading: boolean;
+  loading: boolean; // the passport list is loading
   error: string | null;
-  // Map from passport ISO3 -> destination ISO3 -> visa category
+  // passport ISO3 -> destination ISO3 -> category; only passports passed to the hook are loaded
   byPassport: Record<string, Record<string, VisaCategory>>;
-  // List of available passports (ISO3)
-  passports: string[];
-  // Helper: map of ISO3 to country names (best-effort)
+  // passport ISO3 -> destination ISO3 -> visa-free days, where the dataset gives them
+  daysByPassport: Record<string, Record<string, number>>;
+  passports: string[]; // ISO3, sorted
   iso3ToName: Record<string, string>;
 }
 
-const baseUrl: string = import.meta.env.BASE_URL || '/';
-// Try multiple paths for dev vs prod
-const VISA_CSV_PATHS = [
-  `${baseUrl}data/visa_tidy_iso3.csv`,
-  '/data/visa_tidy_iso3.csv',
-  './data/visa_tidy_iso3.csv'
-];
-
-export const useVisaData = (): UseVisaDataReturn => {
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [rows, setRows] = useState<VisaRowIso3[]>([]);
+/** Loads the passport list, plus the visa file of `passportIso3` when given. */
+export const useVisaData = (passportIso3?: string): UseVisaDataReturn => {
+  const [registry, setRegistry] = useState<CountryEntry[] | null>(null);
+  const [files, setFiles] = useState<Record<string, VisaFile>>({});
+  const [registryError, setRegistryError] = useState<string | null>(null);
+  const [visaError, setVisaError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    const load = async () => {
-      setLoading(true);
-      setError(null);
-      
-      // Try each path until one works
-      let lastError: Error | null = null;
-      for (const path of VISA_CSV_PATHS) {
-        try {
-
-          const res = await fetch(path, { cache: 'force-cache' });
-          if (!res.ok) {
-            lastError = new Error(`HTTP ${res.status}`);
-            continue;
-          }
-          
-          const text = await res.text();
-
-          
-          const parsed: VisaRowIso3[] = [];
-          const lines = text.split(/\r?\n/);
-          // Expect header: Passport,Destination,Requirement
-          for (let i = 1; i < lines.length; i += 1) {
-            const line = lines[i];
-            if (!line) continue;
-            const [passport, destination, requirementRaw] = line.split(',');
-            if (!passport || !destination) continue;
-            parsed.push({
-              passport: passport.trim(),
-              destination: destination.trim(),
-              requirement: normalizeVisaRequirement(requirementRaw || ''),
-            });
-          }
-          
-
-          
-          if (!cancelled) {
-            setRows(parsed);
-            setLoading(false);
-          }
-          return; // Success, exit the function
-        } catch (e) {
-          console.warn(`[useVisaData] Failed to load from ${path}:`, e);
-          lastError = e as Error;
-          continue;
-        }
-      }
-      
-      // If we got here, all paths failed
-      if (!cancelled) {
-        console.error('[useVisaData] All paths failed. Last error:', lastError);
-        setError(lastError?.message || 'Failed to load visa data from all paths');
-        setLoading(false);
-      }
-    };
-    load();
-    return () => {
-      cancelled = true;
-    };
+    loadRegistry().then(
+      r => { if (!cancelled) setRegistry(r); },
+      e => { if (!cancelled) setRegistryError(e.message); },
+    );
+    return () => { cancelled = true; };
   }, []);
 
-  const byPassport = useMemo(() => {
-    const map: Record<string, Record<string, VisaCategory>> = {};
-    for (const r of rows) {
-      if (!map[r.passport]) map[r.passport] = {};
-      map[r.passport][r.destination] = r.requirement;
-    }
+  useEffect(() => {
+    setVisaError(null);
+    if (!passportIso3) return;
+    let cancelled = false;
+    loadVisa(passportIso3).then(
+      f => { if (!cancelled) setFiles(prev => ({ ...prev, [passportIso3]: f })); },
+      e => { if (!cancelled) setVisaError(e.message); },
+    );
+    return () => { cancelled = true; };
+  }, [passportIso3]);
 
-    return map;
-  }, [rows]);
+  const byPassport = useMemo(
+    () => Object.fromEntries(Object.entries(files).map(([p, f]) => [p, f.requirements])), [files]);
+  const daysByPassport = useMemo(
+    () => Object.fromEntries(Object.entries(files).map(([p, f]) => [p, f.days])), [files]);
+  const passports = useMemo(
+    () => (registry ?? []).filter(c => c.passport).map(c => c.iso3).sort(), [registry]);
+  const iso3ToName = useMemo(
+    () => Object.fromEntries((registry ?? []).map(c => [c.iso3, c.name])), [registry]);
 
-  const passports = useMemo(() => Object.keys(byPassport).sort(), [byPassport]);
-  const iso3ToName = useMemo(() => buildIso3ToNameMap(), []);
-
-  return { loading, error, byPassport, passports, iso3ToName };
+  return {
+    loading: !registry && !registryError,
+    error: registryError ?? visaError,
+    byPassport,
+    daysByPassport,
+    passports,
+    iso3ToName,
+  };
 };
-
-

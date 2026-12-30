@@ -1,7 +1,7 @@
 import React from 'react';
 import { 
   DataCategory,
-} from '@/lib/firebaseDataLoader';
+} from '@/lib/data';
 import { useTourismData } from '@/hooks';
 import { MapTooltip, TooltipData } from './MapTooltip';
 import { MapLegend } from './MapLegend';
@@ -44,6 +44,7 @@ export const FallbackMap: React.FC<FallbackMapProps> = ({
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2 sm:gap-4 max-h-[400px] overflow-y-auto touch-scroll">
             {countries.map((country) => {
               const data = country.monthlyData[selectedMonth];
+              if (!data) return null;
               const color = selectedCategory === 'temperature' 
                 ? getTemperatureColor(data.avgDayTemp)
                 : getRainfallColor(data.rainfall);

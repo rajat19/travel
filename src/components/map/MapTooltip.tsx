@@ -17,6 +17,7 @@ export interface TooltipData {
   selectedMonth?: string;
   // NEW: Visa information
   visaRequirement?: VisaCategory;
+  visaDays?: number; // visa-free stay, when known
   passportCountry?: string;
 }
 
@@ -143,6 +144,7 @@ export const MapTooltip: React.FC<MapTooltipProps> = ({
             <div className="text-[11px] sm:text-sm font-bold flex items-center justify-center gap-1 sm:gap-2">
               <span>{getVisaEmoji(tooltip.visaRequirement)}</span>
               <span>{getVisaText(tooltip.visaRequirement)}</span>
+              {tooltip.visaDays && <span className="opacity-90">· {tooltip.visaDays} days</span>}
             </div>
             <div className="text-[10px] sm:text-xs opacity-90 mt-0.5 sm:mt-1">
               for {tooltip.passportCountry} passport

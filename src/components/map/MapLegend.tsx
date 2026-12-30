@@ -1,5 +1,5 @@
 import React from 'react';
-import { DataCategory } from '@/lib/firebaseDataLoader';
+import { DataCategory } from '@/lib/data';
 import { VISA_COLORS, HOME_COUNTRY_COLOR } from '@/lib/visa';
 
 interface MapLegendProps {
