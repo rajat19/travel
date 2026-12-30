@@ -1,95 +1,82 @@
-import React from 'react';
-import { DataCategory } from '@/lib/data';
-import { VISA_COLORS, HOME_COUNTRY_COLOR } from '@/lib/visa';
+import React, { useState } from 'react';
+import { BEST_LABEL, BEST_ORDER, Layer, Palette, TICKS, VISA_LABEL, VISA_ORDER, Value, fromT, toT } from './theme';
 
-interface MapLegendProps {
-  selectedCategory: DataCategory;
-  countryCount: number;
+type Match = ((v: Value) => boolean) | null;
+
+interface Props {
+  layer: Layer;
+  month: string;
+  pal: Palette;
+  counts: Map<Value, number>;
+  climateCount: number;
+  passportLabel: string; // '' until a passport is chosen
+  hoverValue: Value;
+  onSpotlight: (match: Match) => void;
+  onPickPassport: () => void;
 }
 
-export const MapLegend: React.FC<MapLegendProps> = ({ 
-  selectedCategory, 
-  countryCount 
-}) => {
+const TITLES: Record<Layer, string> = { temp: 'Daytime warmth', rain: 'Rainfall', best: 'Best time to go', visa: 'Visa access' };
+
+export const MapLegend: React.FC<Props> = ({ layer, month, pal, counts, climateCount, passportLabel, hoverValue, onSpotlight, onPickPassport }) => {
+  const [scrub, setScrub] = useState<number | null>(null);
+  const continuous = layer === 'temp' || layer === 'rain';
+  let body: React.ReactNode;
+  let note = '';
+
+  if (continuous) {
+    const ticks = TICKS[layer];
+    const stops = Array.from({ length: 13 }, (_, i) => pal[layer](i / 12)).join(',');
+    const ptr = scrub ?? (typeof hoverValue === 'number' ? hoverValue : null);
+    // Scrub the ramp to spotlight every country near that value.
+    const onMove = (e: React.PointerEvent<HTMLDivElement>) => {
+      const r = e.currentTarget.getBoundingClientRect();
+      const v = fromT[layer]((e.clientX - r.left) / r.width);
+      const tol = layer === 'temp' ? 3 : Math.max(10, v * 0.25);
+      setScrub(v);
+      onSpotlight((x) => typeof x === 'number' && Math.abs(x - v) <= tol);
+    };
+    const onLeave = () => { setScrub(null); onSpotlight(null); };
+    body = (
+      <div className="lg-ramp-wrap">
+        <div className="lg-ramp" style={{ background: `linear-gradient(90deg, ${stops})` }} onPointerMove={onMove} onPointerLeave={onLeave} />
+        {ptr !== null && <span className="lg-ptr" style={{ left: `${Math.max(0, Math.min(1, toT[layer](ptr))) * 100}%` }} />}
+        <div className="lg-ticks" aria-hidden="true">
+          {ticks.map((t, i) => (
+            <span key={t} style={{ left: `${toT[layer](t) * 100}%` }}>
+              {layer === 'temp' ? `${t}°` : t}{i === ticks.length - 1 ? (layer === 'temp' ? '+' : '+ mm') : ''}
+            </span>
+          ))}
+        </div>
+      </div>
+    );
+    note = `${layer === 'temp' ? 'Average daytime high' : 'Average rainfall'} in ${month} · ${climateCount} countries with climate data`;
+  } else if (layer === 'visa' && !passportLabel) {
+    body = <button type="button" className="link-btn" onClick={onPickPassport}>Choose your passport to see where you can go →</button>;
+  } else {
+    const order: Value[] = layer === 'best' ? BEST_ORDER : VISA_ORDER;
+    const label = (k: Value) => (layer === 'best' ? BEST_LABEL[k as keyof typeof BEST_LABEL] : VISA_LABEL[k as keyof typeof VISA_LABEL]);
+    const colour = (k: Value) => (layer === 'best' ? pal.best[k as keyof typeof pal.best] : pal.visa[k as keyof typeof pal.visa]);
+    body = (
+      <ul className="lg-items">
+        {order.map((k) => (
+          <li key={String(k)} tabIndex={0}
+            onPointerEnter={() => onSpotlight((v) => v === k)} onPointerLeave={() => onSpotlight(null)}
+            onFocus={() => onSpotlight((v) => v === k)} onBlur={() => onSpotlight(null)}>
+            <i style={{ background: colour(k) }} />{label(k)}<em>{counts.get(k) ?? 0}</em>
+          </li>
+        ))}
+      </ul>
+    );
+    note = layer === 'best'
+      ? `How ${month} rates for a trip · ${climateCount} countries rated`
+      : `From a ${passportLabel} passport · ${[...counts].reduce((n, [k, c]) => (k && k !== 'home' ? n + c : n), 0)} destinations`;
+  }
+
   return (
-    <div className="absolute bottom-2 sm:bottom-4 left-2 sm:left-4 bg-white/90 backdrop-blur-sm rounded-lg p-2 sm:p-3 shadow-lg max-w-[200px] sm:max-w-none">
-      <h3 className="font-semibold text-xs sm:text-sm mb-1 sm:mb-2">
-        {selectedCategory === 'temperature' 
-          ? 'Temperature (°C)' 
-          : selectedCategory === 'rainfall' 
-          ? 'Rainfall (mm)'
-          : selectedCategory === 'bestTime'
-          ? 'Best time to visit'
-          : 'Visa requirements'}
-      </h3>
-      <div className="flex items-center gap-1 sm:gap-2 text-xs">
-        {selectedCategory === 'temperature' ? (
-          <>
-            <div className="w-3 sm:w-4 h-2 sm:h-3 bg-gradient-to-r from-blue-400 to-red-500 rounded"></div>
-            <span>Cold → Hot</span>
-          </>
-        ) : selectedCategory === 'rainfall' ? (
-          <>
-            <div className="w-3 sm:w-4 h-2 sm:h-3 bg-gradient-to-r from-gray-300 to-blue-600 rounded"></div>
-            <span>Low → High</span>
-          </>
-        ) : selectedCategory === 'bestTime' ? (
-          <div className="space-y-1">
-            <div className="flex items-center gap-1 sm:gap-2">
-              <div className="w-2 sm:w-3 h-2 sm:h-3 bg-green-500 rounded"></div>
-              <span>Best time</span>
-            </div>
-            <div className="flex items-center gap-1 sm:gap-2">
-              <div className="w-2 sm:w-3 h-2 sm:h-3 bg-yellow-500 rounded"></div>
-              <span>Okay time</span>
-            </div>
-            <div className="flex items-center gap-1 sm:gap-2">
-              <div className="w-2 sm:w-3 h-2 sm:h-3 bg-red-500 rounded"></div>
-              <span>Avoid</span>
-            </div>
-          </div>
-        ) : (
-          <div className="space-y-1">
-            <div className="flex items-center gap-1 sm:gap-2">
-              <div className="w-2 sm:w-3 h-2 sm:h-3 rounded" style={{ backgroundColor: HOME_COUNTRY_COLOR }}></div>
-              <span className="font-semibold">Your country</span>
-            </div>
-            <div className="flex items-center gap-1 sm:gap-2">
-              <div className="w-2 sm:w-3 h-2 sm:h-3 rounded" style={{ backgroundColor: VISA_COLORS.free }}></div>
-              <span>Visa-free</span>
-            </div>
-            <div className="flex items-center gap-1 sm:gap-2">
-              <div className="w-2 sm:w-3 h-2 sm:h-3 rounded" style={{ backgroundColor: VISA_COLORS.voa }}></div>
-              <span>Visa on arrival</span>
-            </div>
-            <div className="flex items-center gap-1 sm:gap-2">
-              <div className="w-2 sm:w-3 h-2 sm:h-3 rounded" style={{ backgroundColor: VISA_COLORS.evisa }}></div>
-              <span>eVisa/ETA</span>
-            </div>
-            <div className="flex items-center gap-1 sm:gap-2">
-              <div className="w-2 sm:w-3 h-2 sm:h-3 rounded" style={{ backgroundColor: VISA_COLORS.sticker }}></div>
-              <span>Sticker visa</span>
-            </div>
-            <div className="flex items-center gap-1 sm:gap-2">
-              <div className="w-2 sm:w-3 h-2 sm:h-3 rounded" style={{ backgroundColor: VISA_COLORS.none }}></div>
-              <span>No admission</span>
-            </div>
-            <div className="flex items-center gap-1 sm:gap-2">
-              <div className="w-2 sm:w-3 h-2 sm:h-3 rounded" style={{ backgroundColor: VISA_COLORS['n/a'] }}></div>
-              <span>No data</span>
-            </div>
-          </div>
-        )}
-      </div>
-      <div className="mt-1 sm:mt-2 text-xs text-gray-600">
-        <div className="flex items-center gap-1 mb-1">
-          <div className="w-2 sm:w-3 h-2 sm:h-3 rounded-full bg-blue-500 border border-white"></div>
-          <span className="text-xs">Interactive data points</span>
-        </div>
-        <div className="text-xs font-medium text-blue-600">
-          Tap countries for detailed data
-        </div>
-      </div>
-    </div>
+    <section className="legend glass" aria-live="polite">
+      <h3>{TITLES[layer]}{layer === 'visa' ? '' : ` · ${month}`}</h3>
+      {body}
+      {note && <p className="lg-note">{note} · <a href="https://github.com/rajat19/travel">GitHub</a></p>}
+    </section>
   );
 };

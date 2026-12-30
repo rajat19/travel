@@ -1,185 +1,178 @@
-import React, { useState } from 'react';
-import { MonthSelector } from './MonthSelector';
-import { CategoryFilter } from './CategoryFilter';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { findCountry } from '@/lib';
+import { useTourismData, useVisaData, useWorldData } from '@/hooks';
 import { WorldMapSVG } from './WorldMapSVG';
-import { DataCategory } from '@/lib/data';
-import { useFullscreen } from '@/hooks';
-import { Globe, TrendingUp } from 'lucide-react';
-import { VisaSelector } from './VisaSelector';
+import { CommandBar, CountryDrawer, MapLegend, YearDial } from './map';
+import {
+  LAYERS, Layer, MONTHS, MONTH_PALETTE, PALETTES, Place, Value, VisaKind, VISA_LABEL, colourOf, flag, formatValue, sunLat,
+} from './map/theme';
+
+type Match = ((v: Value) => boolean) | null;
+const focusPassport = () => document.getElementById('passport')?.focus();
+
+/** Dark mode: the class is set before paint by index.html (saved choice, else the OS setting). */
+const useDarkMode = () => {
+  const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'));
+  useEffect(() => { document.documentElement.classList.toggle('dark', dark); }, [dark]);
+  const toggle = () => { localStorage.setItem('theme', dark ? 'light' : 'dark'); setDark(!dark); };
+  return [dark, toggle] as const;
+};
 
 export const TourismDashboard: React.FC = () => {
-  const currentMonth = new Date().toLocaleString('default', { month: 'long' });
-  const [selectedMonth, setSelectedMonth] = useState<string>(currentMonth);
-  const [selectedCategory, setSelectedCategory] = useState<DataCategory>('temperature');
-  const [selectedPassportIso3, setSelectedPassportIso3] = useState<string>('');
-  const [selectedDestinationIso3, setSelectedDestinationIso3] = useState<string>('');
-  const { isFullscreen } = useFullscreen();
+  // URL state, e.g. ?layer=best&m=3&p=IND&c=JPN, so every view is a shareable link.
+  const [query, setQuery] = useSearchParams();
+  const layer: Layer = (query.get('layer') ?? '') in LAYERS ? (query.get('layer') as Layer) : 'best';
+  const m = Math.min(12, Math.max(1, Number(query.get('m')) || new Date().getMonth() + 1));
+  const passportParam = query.get('p') ?? '';
+  const selected = query.get('c') ?? '';
+  const update = useCallback((patch: Record<string, string | number>) => setQuery((prev) => {
+    const next = new URLSearchParams(prev);
+    for (const [k, v] of Object.entries(patch)) {
+      if (v) next.set(k, String(v));
+      else next.delete(k);
+    }
+    return next;
+  }, { replace: true }), [setQuery]);
 
-  if (isFullscreen) {
-    return (
-      <div className="fixed inset-0 bg-blue-100 z-50">
-        <main className="h-full relative">
-          <div className="h-full relative">
-            {/* Category Filter - Top of screen */}
-            <div className="absolute top-4 left-1/2 transform -translate-x-1/2 z-50">
-              <CategoryFilter
-                selectedCategory={selectedCategory}
-                onCategorySelect={setSelectedCategory}
-              />
-            </div>
+  const { worldData, loading: worldLoading, error: worldError } = useWorldData();
+  const { tourismData, loading: climateLoading, error: climateError } = useTourismData();
+  const visa = useVisaData(passportParam || undefined);
+  const [dark, toggleDark] = useDarkMode();
+  const pal = PALETTES[dark ? 'dark' : 'light'];
+  const month = MONTHS[m - 1];
 
-            {/* World Map - Full Screen */}
-            <WorldMapSVG
-              selectedMonth={selectedMonth}
-              selectedCategory={selectedCategory}
-              selectedPassportIso3={selectedPassportIso3}
-            />
+  const passports = useMemo(() => visa.passports
+    .map((iso3) => ({ iso3, iso2: findCountry(iso3)?.iso2, name: visa.iso3ToName[iso3] ?? iso3 }))
+    .sort((a, b) => a.name.localeCompare(b.name)), [visa.passports, visa.iso3ToName]);
+  const passport = visa.passports.includes(passportParam) ? passportParam : '';
+  const passportEntry = passports.find((p) => p.iso3 === passport);
+  const passportLabel = passportEntry ? `${flag(passportEntry.iso2)} ${passportEntry.name}` : '';
+  const visaMap = visa.byPassport[passport];
+  const visaDays = visa.daysByPassport[passport];
 
-            {/* Month/Visa Selector - Positioned above legend in Pacific Ocean area */}
-            <div className="absolute bottom-40 left-4 z-40">
-              {selectedCategory === 'visa' ? (
-                <VisaSelector
-                  selectedPassportIso3={selectedPassportIso3}
-                  onChange={setSelectedPassportIso3}
-                  selectedDestinationIso3={selectedDestinationIso3}
-                  onDestinationChange={setSelectedDestinationIso3}
-                />
-              ) : (
-                <MonthSelector
-                  selectedMonth={selectedMonth}
-                  onMonthSelect={setSelectedMonth}
-                  isFullscreen={true}
-                />
-              )}
-            </div>
-          </div>
-        </main>
-      </div>
-    );
-  }
+  // Join each map shape to the registry and its climate (registry lookups work once the climate has loaded).
+  const places = useMemo<Place[]>(() => {
+    if (!worldData || !tourismData.length) return [];
+    const climate = new Map(tourismData.map((c) => [c.code, c]));
+    return worldData.features.filter((f) => f.properties?.name !== 'Antarctica').map((f) => {
+      const e = findCountry(f.id) ?? findCountry(f.properties?.name);
+      return { key: e?.iso3 ?? String(f.properties?.name), iso2: e?.iso2, iso3: e?.iso3, name: e?.name ?? String(f.properties?.name), climate: e && climate.get(e.iso2), feature: f as Place['feature'] };
+    });
+  }, [worldData, tourismData]);
+
+  const visaOf = useCallback((p?: Place): VisaKind | undefined => {
+    if (!passport || !p?.iso3) return undefined;
+    if (p.iso3 === passport) return 'home';
+    const k = visaMap?.[p.iso3];
+    return k && k in VISA_LABEL ? (k as VisaKind) : undefined; // 'n/a' and 'other' read as no data
+  }, [passport, visaMap]);
+  const valueOf = useCallback((p: Place): Value => {
+    if (layer === 'visa') return visaOf(p);
+    const d = p.climate?.monthlyData[month];
+    if (!d) return undefined;
+    return layer === 'temp' ? d.avgDayTemp : layer === 'rain' ? d.rainfall : d.bestTime;
+  }, [layer, month, visaOf]);
+
+  const values = useMemo(() => places.map(valueOf), [places, valueOf]);
+  const fills = useMemo(() => values.map((v) => colourOf(v, layer, pal)), [values, layer, pal]);
+  const counts = useMemo(() => {
+    const out = new Map<Value, number>();
+    for (const v of values) if (v !== undefined) out.set(v, (out.get(v) ?? 0) + 1);
+    return out;
+  }, [values]);
+  const [spotlight, setSpotlight] = useState<Match>(null);
+  const dimmed = useMemo(() => (spotlight ? values.map((v) => !spotlight(v)) : null), [spotlight, values]);
+
+  const [hover, setHover] = useState<number | null>(null);
+  const tipRef = useRef<HTMLDivElement>(null);
+  const hovered = hover === null ? undefined : places[hover];
+
+  // Play: advance a month every 1.4 s. Visa has no month, so playing switches to best time.
+  const [playing, setPlaying] = useState(false);
+  useEffect(() => {
+    if (!playing) return;
+    const t = setTimeout(() => update({ m: (m % 12) + 1 }), 1400);
+    return () => clearTimeout(t);
+  }, [playing, m, update]);
+  const togglePlay = () => { if (!playing && layer === 'visa') update({ layer: 'best' }); setPlaying(!playing); };
+  const setMonth = (next: number) => { setPlaying(false); update({ m: next }); };
+
+  // The whole page takes the month's palette (index.css derives the dark variant).
+  useEffect(() => {
+    const s = document.documentElement.style;
+    ['--m-a', '--m-b', '--m-accent', '--m-ink'].forEach((k, j) => s.setProperty(k, MONTH_PALETTE[m - 1][j]));
+  }, [m]);
+
+  // Keyboard: 1–4 layers, ←/→ months, Esc closes the drawer.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.target as Element).closest?.('input, select, textarea, [role=slider]') || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === 'Escape') update({ c: '' });
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { setPlaying(false); update({ m: ((m - 1 + (e.key === 'ArrowRight' ? 1 : 11)) % 12) + 1 }); }
+      const l = (Object.keys(LAYERS) as Layer[])[Number(e.key) - 1];
+      if (l) update({ layer: l });
+    };
+    addEventListener('keydown', onKey);
+    return () => removeEventListener('keydown', onKey);
+  }, [m, update]);
+
+  const place = places.find((p) => p.key === selected);
+  const bestCount = useMemo(() => MONTHS.map((k) => tourismData.filter((c) => c.monthlyData[k]?.bestTime === 'best').length), [tourismData]);
+  const dial = useMemo(() => {
+    const c = place?.climate;
+    if (c) {
+      return {
+        caption: `${place.name}'s year`,
+        bars: MONTHS.map((k) => {
+          const d = c.monthlyData[k];
+          return d ? { len: (d.avgDayTemp + 10) / 50, fill: pal.best[d.bestTime] } : { len: 0, fill: pal.none };
+        }),
+      };
+    }
+    const lo = Math.min(...bestCount), hi = Math.max(...bestCount);
+    return {
+      caption: `${bestCount[m - 1]} at their best`,
+      bars: bestCount.map((n, j) => ({
+        len: 0.12 + ((n - lo) / (hi - lo || 1)) * 0.88,
+        fill: j === m - 1 ? 'var(--s-accent)' : 'color-mix(in srgb, var(--s-ink) 25%, transparent)',
+      })),
+    };
+  }, [place, bestCount, m, pal]);
+
+  const error = worldError || climateError || (layer === 'visa' && visa.error);
+  const loading = !places.length && !error && (worldLoading || climateLoading);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background to-primary/5">
-      <header className="text-center py-4 px-4 sm:py-6 md:py-8">
-        <div className="flex items-center justify-center gap-2 sm:gap-3 mb-3 sm:mb-4">
-          <Globe className="w-6 h-6 sm:w-8 sm:h-8 text-primary" />
-          <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
-            Wanderer
-          </h1>
-        </div>
-        <p className="text-sm sm:text-base md:text-lg text-muted-foreground max-w-2xl mx-auto px-2">
-          Discover the best destinations around the world based on seasonal weather patterns and climate data
-        </p>
-      </header>
-
-      <main className="container mx-auto px-2 sm:px-4 space-y-4 sm:space-y-6 md:space-y-8">
-        <CategoryFilter selectedCategory={selectedCategory} onCategorySelect={setSelectedCategory} />
-        <div className="flex flex-col xl:flex-row gap-4 sm:gap-6 max-w-7xl mx-auto">
-          {/* Month/Visa Selector - Top on mobile, left side on desktop */}
-          <div className="xl:w-64 flex-shrink-0 order-1 xl:order-1">
-            {selectedCategory === 'visa' ? (
-              <VisaSelector
-                selectedPassportIso3={selectedPassportIso3}
-                onChange={setSelectedPassportIso3}
-                selectedDestinationIso3={selectedDestinationIso3}
-                onDestinationChange={setSelectedDestinationIso3}
-              />
-            ) : (
-              <MonthSelector
-                selectedMonth={selectedMonth}
-                onMonthSelect={setSelectedMonth}
-                isFullscreen={false}
-              />
-            )}
-          </div>
-
-          {/* World Map - Bottom on mobile, right side on desktop */}
-          <div className="order-2 xl:order-2 md:w-full flex-none xl:flex-1 md:h-auto md:aspect-[1200/650]">
-            <WorldMapSVG
-              selectedMonth={selectedMonth}
-              selectedCategory={selectedCategory}
-              selectedPassportIso3={selectedPassportIso3}
-            />
-          </div>
-        </div>
-
-        <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6 mt-8 sm:mt-12 px-2 sm:px-0">
-          <div className="bg-card rounded-lg p-4 sm:p-6 shadow-lg border">
-            <div className="flex items-center gap-2 mb-3">
-              <TrendingUp className="w-4 h-4 sm:w-5 sm:h-5 text-primary" />
-              <h3 className="text-base sm:text-lg font-semibold">How to Use</h3>
-            </div>
-            <ul className="space-y-1 sm:space-y-2 text-xs sm:text-sm text-muted-foreground">
-              <li>• Select a month to see seasonal weather patterns</li>
-              <li>• Choose between temperature and rainfall views</li>
-              <li>• Hover over countries for detailed climate information</li>
-              <li>• Colors indicate optimal travel conditions</li>
-            </ul>
-          </div>
-
-          <div className="bg-card rounded-lg p-4 sm:p-6 shadow-lg border">
-            <h3 className="text-base sm:text-lg font-semibold mb-3">Current Selection</h3>
-            <div className="space-y-2 text-xs sm:text-sm">
-              {selectedCategory !== 'visa' && (
-                <div>
-                  <span className="font-medium">Month:</span> {selectedMonth}
-                </div>
-              )}
-              <div>
-                <span className="font-medium">Category:</span>{' '}
-                <span className="capitalize">
-                  {selectedCategory === 'bestTime' ? 'Best time to visit' : selectedCategory}
-                </span>
-              </div>
-              {selectedCategory === 'visa' && (
-                <div>
-                  <span className="font-medium">Passport:</span> {selectedPassportIso3 || 'Not selected'}
-                </div>
-              )}
-              {selectedCategory === 'visa' && selectedDestinationIso3 && (
-                <div>
-                  <span className="font-medium">Destination:</span> {selectedDestinationIso3}
-                </div>
-              )}
-              <div className="mt-3 text-xs text-muted-foreground">
-                {selectedCategory === 'temperature'
-                  ? 'Red indicates hot weather, blue indicates cold weather'
-                  : selectedCategory === 'rainfall'
-                    ? 'Blue indicates high rainfall, gray indicates low rainfall'
-                    : selectedCategory === 'bestTime'
-                      ? 'Green = best time, yellow = okay, red = avoid visiting'
-                      : 'Colors show visa requirements for your passport'}
-              </div>
-            </div>
-          </div>
-
-          <div className="bg-card rounded-lg p-4 sm:p-6 shadow-lg border">
-            <div className="flex items-center gap-2 mb-3">
-              <Globe className="w-4 h-4 sm:w-5 sm:h-5 text-primary" />
-              <h3 className="text-base sm:text-lg font-semibold">Visa Requirements</h3>
-            </div>
-            <div className="overflow-x-auto rounded-md border bg-background">
-              <div className="min-w-[350px]">
-                <iframe
-                  title="Visa requirements widget"
-                  src="https://visalist.io/widget?dark=false&showheader=false&home=&destination="
-                  width="100%"
-                  className="w-full h-[250px] border-0"
-                  allowFullScreen
-                  loading="lazy"
-                  referrerPolicy="no-referrer-when-downgrade"
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <footer className="text-center py-4 sm:py-6 md:py-8 mt-8 sm:mt-12 md:mt-16 border-t border-border/50">
-          <p className="text-xs sm:text-sm text-muted-foreground">
-            Wanderer • <a href="https://github.com/geek-paradox/travel">Github</a>
-          </p>
-        </footer>
-      </main>
+    <div className={place ? 'seasons drawer-open' : 'seasons'}>
+      <div className="watermark" aria-hidden="true">{month}</div>
+      <CommandBar
+        layer={layer} onLayer={(l) => update({ layer: l })}
+        passport={passport} passports={passports} onPassport={(p) => update({ p })}
+        dark={dark} onToggleDark={toggleDark}
+      />
+      <MapLegend
+        layer={layer} month={month} pal={pal} counts={counts} climateCount={tourismData.length}
+        passportLabel={passportLabel} hoverValue={hover === null ? undefined : values[hover]}
+        onSpotlight={(fn) => setSpotlight(() => fn)} onPickPassport={focusPassport}
+      />
+      <YearDial m={m} onMonth={setMonth} playing={playing} onTogglePlay={togglePlay} bars={dial.bars} caption={dial.caption} />
+      <WorldMapSVG
+        places={places} fills={fills} dimmed={dimmed} selected={selected} sunLat={sunLat(m)}
+        onSelect={(c) => update({ c })} onHover={setHover} tipRef={tipRef}
+      />
+      <CountryDrawer
+        place={place} m={m} pal={pal} passportLabel={passportLabel}
+        visa={visaOf(place)}
+        visaDays={place?.iso3 ? visaDays?.[place.iso3] : undefined}
+        onClose={() => update({ c: '' })} onMonth={setMonth} onPickPassport={focusPassport}
+      />
+      <div ref={tipRef} className={`map-tip glass${hovered ? ' on' : ''}`} role="tooltip">
+        {hovered && <><b>{flag(hovered.iso2)} {hovered.name}</b><span>{formatValue(values[hover!], layer)}</span></>}
+      </div>
+      {(loading || error) && (
+        <div className="map-status" role="status">{error ? `Couldn't load the map data: ${error}` : 'Loading the world…'}</div>
+      )}
     </div>
   );
 };

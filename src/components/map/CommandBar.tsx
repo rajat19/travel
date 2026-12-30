@@ -1,0 +1,39 @@
+import React from 'react';
+import { Moon, Sun } from 'lucide-react';
+import { LAYERS, Layer, flag } from './theme';
+
+interface Props {
+  layer: Layer;
+  onLayer: (layer: Layer) => void;
+  passport: string;
+  passports: { iso3: string; iso2?: string; name: string }[];
+  onPassport: (iso3: string) => void;
+  dark: boolean;
+  onToggleDark: () => void;
+}
+
+/** The one floating command bar: Layer · Passport (the month lives on the year dial). */
+export const CommandBar: React.FC<Props> = ({ layer, onLayer, passport, passports, onPassport, dark, onToggleDark }) => (
+  <nav className="cmdbar glass" aria-label="Map controls">
+    <span className="brand">Wanderer</span>
+    <div className="seg" role="group" aria-label="Map layer">
+      {(Object.keys(LAYERS) as Layer[]).map((k) => (
+        <button key={k} type="button" aria-pressed={layer === k} onClick={() => onLayer(k)}>{LAYERS[k]}</button>
+      ))}
+    </div>
+    <label className="passport">
+      <span>Passport</span>
+      <select id="passport" value={passport} onChange={(e) => onPassport(e.target.value)} aria-label="Your passport">
+        <option value="">Choose…</option>
+        {passports.map((p) => <option key={p.iso3} value={p.iso3}>{flag(p.iso2)} {p.name}</option>)}
+      </select>
+    </label>
+    {/* Reserved for the where-to-go finder (epic #1). */}
+    <button type="button" className="finder" disabled title="Coming soon: tell us what you want, we find where and when">
+      ✦ <span>Where should I go?</span>
+    </button>
+    <button type="button" className="icon-btn" onClick={onToggleDark} aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}>
+      {dark ? <Sun size={16} /> : <Moon size={16} />}
+    </button>
+  </nav>
+);
