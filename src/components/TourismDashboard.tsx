@@ -25,7 +25,17 @@ const useDarkMode = () => {
 
 export const TourismDashboard: React.FC = () => {
   // URL state, e.g. ?layer=best&m=3&p=IND&c=JPN, so every view is a shareable link.
-  const [query, setQuery] = useSearchParams();
+  const [urlQuery, setQuery] = useSearchParams();
+  const navType = useNavigationType();
+  // Back from an open drawer lands on the entry from before it opened. Keep showing the month, layer and passport
+  // picked since, so that stale entry never renders (it would stop playback or flash the old month); the effect below writes them back.
+  const lastOpen = useRef<URLSearchParams | null>(null);
+  const query = useMemo(() => {
+    if (navType !== 'POP' || !lastOpen.current || urlQuery.get('c')) return urlQuery;
+    const kept = new URLSearchParams(lastOpen.current);
+    kept.delete('c');
+    return kept;
+  }, [urlQuery, navType]);
   // Only known values get through: `?layer=constructor`, `?m=2.5` or `?p=ind` must not break the view.
   const layer = (Object.keys(LAYERS) as Layer[]).find((k) => k === query.get('layer')) ?? 'best';
   const m = Math.min(12, Math.max(1, Math.trunc(Number(query.get('m'))) || new Date().getMonth() + 1));
@@ -43,26 +53,26 @@ export const TourismDashboard: React.FC = () => {
   }, { replace: !push }), [setQuery]);
 
   // Opening a country pushes a history entry, so Back (or a phone's back gesture) closes the drawer instead of leaving the site.
+  // Closing steps back over that entry, once: a second close before Back lands must not step back again.
   const navigate = useNavigate();
-  const navType = useNavigationType();
-  const pushed = useRef(false);
+  const drawerEntry = useRef<'pushed' | 'closing' | null>(null);
   const select = useCallback((c: string) => {
-    if (!c && pushed.current) { navigate(-1); return; }
-    if (c && !selected) pushed.current = true;
+    if (!c && drawerEntry.current) {
+      if (drawerEntry.current === 'pushed') navigate(-1);
+      drawerEntry.current = 'closing';
+      return;
+    }
+    if (c && !selected) drawerEntry.current = 'pushed';
     update({ c }, !!c && !selected);
   }, [selected, navigate, update]);
-  // Going back restores the entry from before the drawer opened: keep the month, layer and passport picked since.
-  const lastQuery = useRef(query);
   useEffect(() => {
-    const before = lastQuery.current;
-    lastQuery.current = query;
-    if (query.get('c')) return;
-    pushed.current = false;
-    if (navType !== 'POP' || !before.get('c')) return;
-    const next = new URLSearchParams(before);
-    next.delete('c');
-    if (next.toString() !== query.toString()) setQuery(next, { replace: true });
-  }, [query, navType, setQuery]);
+    if (urlQuery.get('c')) lastOpen.current = urlQuery;
+    else {
+      drawerEntry.current = null;
+      if (navType !== 'POP') lastOpen.current = null; // the kept params are in the URL now
+    }
+    if (query !== urlQuery) setQuery(query, { replace: true });
+  }, [urlQuery, query, navType, setQuery]);
 
   const { worldData, loading: worldLoading, error: worldError } = useWorldData();
   const { tourismData, loading: climateLoading, error: climateError } = useTourismData();
@@ -166,6 +176,10 @@ export const TourismDashboard: React.FC = () => {
   }, [m, update, select]);
 
   const place = places.find((p) => p.key === selected);
+  // A ?c= that matches no country on the map opens nothing. Drop it, so the next country opened gets its own history entry.
+  useEffect(() => {
+    if (places.length && selected && !place) update({ c: '' });
+  }, [places.length, selected, place, update]);
   const bestCount = useMemo(() => MONTHS.map((k) => tourismData.filter((c) => c.monthlyData[k]?.bestTime === 'best').length), [tourismData]);
   const dial = useMemo(() => {
     const c = place?.climate;
