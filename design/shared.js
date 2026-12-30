@@ -63,11 +63,13 @@ export async function boot(theme) {
   const $ = (s) => document.querySelector(s);
   const q = new URLSearchParams(location.search);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  // Keep only values that match known keys, so URL text never reaches the DOM (and `constructor` etc. can't pass).
+  const known = (keys, v) => keys.find((k) => k === v);
   const state = {
-    layer: LAYERS[q.get('layer')] ? q.get('layer') : 'best',
-    m: clamp(+q.get('m') || new Date().getMonth() + 1, 1, 12),
-    p: data.visa[q.get('p')] ? q.get('p') : '',
-    c: q.get('c') || '',
+    layer: known(Object.keys(LAYERS), q.get('layer')) ?? 'best',
+    m: clamp(Math.trunc(+q.get('m')) || new Date().getMonth() + 1, 1, 12),
+    p: known(Object.keys(data.visa), q.get('p')) ?? '',
+    c: known(data.features.map((f) => f.key), q.get('c')) ?? '',
   };
 
   // ---------- scales ----------
@@ -229,7 +231,7 @@ export async function boot(theme) {
       body = `<button type="button" class="pick-passport">Choose your passport to see where you can go →</button>`;
     } else {
       const p = data.byA3[state.p];
-      note = `From a ${flag(p?.a2)} ${p?.name || state.p} passport · ${n - 1} destinations`;
+      note = `From a ${flag(p?.a2)} ${p?.name ?? ''} passport · ${n - 1} destinations`;
     }
     legend.innerHTML = `<h3>${theme.legendTitle?.(l, api) || LAYERS[l]}</h3><div class="lg-body">${body}</div><p class="lg-note">${note}</p>`;
     legend.querySelector('.pick-passport')?.addEventListener('click', () => select.focus());
