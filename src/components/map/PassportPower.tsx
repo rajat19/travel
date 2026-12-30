@@ -27,8 +27,8 @@ const nameOf = (iso3: string) => {
 };
 const issuerFlag = (i: Issuer) => (i === 'SCHENGEN' ? '🇪🇺' : flag(i));
 const stateLabel = (s: VisaState) => (s === null ? 'No data' : typeof s === 'number' ? `Visa-free (${s} days)` : VISA_LABEL[s as VisaKind]);
-const shortDate = (d: string) => new Date(d).toLocaleDateString(undefined, { day: 'numeric', month: 'short', timeZone: 'UTC' });
-const documentsLabel = (u: VisaUnlock) => u.documents.map((d) => (d === 'visa' ? 'Visa' : 'Residence permit')).join(' or ');
+const shortDate = (d: string, year?: 'numeric') => new Date(d).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year, timeZone: 'UTC' });
+const documentsLabel = (u: VisaUnlock) => (u.documents.length > 1 ? 'Visa or residence permit' : u.documents[0] === 'visa' ? 'Visa' : 'Residence permit');
 
 interface PanelProps {
   power: PassportPower;
@@ -88,6 +88,7 @@ export const PassportPanel: React.FC<PanelProps> = ({ power, passport, requireme
               <button key={i} type="button" aria-pressed={i === issuer} onClick={() => setIssuer(i)}>{issuerFlag(i)} {ISSUERS[i]}</button>
             ))}
           </div>
+          <p className="pp-warn">Verify before travel. Rules change, and the airline and border officer have the final say.</p>
           <p className="pp-note">With a valid {ISSUERS[issuer]} visa or residence permit, a {nameOf(passport)} passport also gets you into:</p>
           <ul className="pp-list">
             {[...byDest].map(([dest, rows]) => (
@@ -95,13 +96,12 @@ export const PassportPanel: React.FC<PanelProps> = ({ power, passport, requireme
                 <b>{nameOf(dest)}</b> {rows[0].grants === 'free' ? 'visa-free' : 'visa on arrival'}{rows[0].days ? `, up to ${rows[0].days} days` : ''}
                 {rows.map((u) => (
                   <small key={u.source + u.documents.join()}>
-                    {documentsLabel(u)}: {u.conditions} <a href={u.source} target="_blank" rel="noreferrer">Official source</a>, checked {shortDate(u.lastVerified)}
+                    {documentsLabel(u)}: {u.conditions} <a href={u.source} target="_blank" rel="noreferrer">Official source</a>, checked {shortDate(u.lastVerified, 'numeric')}
                   </small>
                 ))}
               </li>
             ))}
           </ul>
-          <p className="pp-warn">Verify before travel. Rules change, and the airline and border officer have the final say.</p>
         </details>
       )}
 

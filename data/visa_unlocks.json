@@ -1,1 +1,344 @@
-[]
+[
+  {
+    "destination": "MEX",
+    "issuers": [
+      "US",
+      "GB",
+      "SCHENGEN",
+      "CA",
+      "JP"
+    ],
+    "documents": [
+      "visa",
+      "residence"
+    ],
+    "grants": "free",
+    "days": 180,
+    "conditions": "Valid, unexpired visa or permanent-residence document from a listed issuer. Permanent residence in Chile, Colombia or Peru (Pacific Alliance) is also accepted.",
+    "source": "https://www.inm.gob.mx/gobmx/word/index.php/paises-requieren-visa-para-mexico/",
+    "lastVerified": "2026-12-31"
+  },
+  {
+    "destination": "CRI",
+    "issuers": [
+      "US",
+      "CA"
+    ],
+    "documents": [
+      "visa",
+      "residence"
+    ],
+    "grants": "free",
+    "conditions": "Multiple-entry visa or residence of any category (including D and C1/D) valid at least 1 day from entry. US C1, C2 and C3 transit visas are not accepted.",
+    "source": "https://www.embajadadecostarica.org/wp-content/uploads/2026/02/Requisitos-visa-de-turismo-pagina-web-V01II-VI.pdf",
+    "lastVerified": "2026-12-31"
+  },
+  {
+    "destination": "CRI",
+    "issuers": [
+      "SCHENGEN"
+    ],
+    "documents": [
+      "visa",
+      "residence"
+    ],
+    "grants": "free",
+    "conditions": "Multiple-entry Schengen C or D visa valid at least 1 day, or EU/Iceland/Norway/Swiss residence (multiple-entry or 90+ days left). Refugee or asylum status excluded.",
+    "source": "https://www.embajadadecostarica.org/wp-content/uploads/2026/02/Requisitos-visa-de-turismo-pagina-web-V01II-VI.pdf",
+    "lastVerified": "2026-12-31"
+  },
+  {
+    "destination": "PAN",
+    "issuers": [
+      "US",
+      "CA",
+      "AU",
+      "JP",
+      "GB",
+      "SCHENGEN"
+    ],
+    "documents": [
+      "visa",
+      "residence"
+    ],
+    "grants": "free",
+    "days": 30,
+    "conditions": "Valid visa or residence from a listed country or an EU state (Korea and Singapore also count), per Decree 196 of 2024. Show US$500 and a return ticket.",
+    "source": "https://www.embassyofpanama.org/visas",
+    "lastVerified": "2026-12-31"
+  },
+  {
+    "destination": "DOM",
+    "issuers": [
+      "US",
+      "SCHENGEN",
+      "CA",
+      "GB"
+    ],
+    "documents": [
+      "visa",
+      "residence"
+    ],
+    "grants": "free",
+    "conditions": "Permanent residence or a valid multiple-entry visa (Decree 691-07). Tourism only, with a valid passport and a Tourist Card.",
+    "source": "https://servicios360.mirex.gob.do/visas/",
+    "lastVerified": "2026-12-31"
+  },
+  {
+    "destination": "BLZ",
+    "issuers": [
+      "US",
+      "CA"
+    ],
+    "documents": [
+      "visa",
+      "residence"
+    ],
+    "grants": "free",
+    "days": 30,
+    "conditions": "Valid multiple-entry visa or Permanent Residence Card. Visits of up to 30 days.",
+    "source": "https://www.immigration.gov.bz/visa/visa-who-qualify/",
+    "lastVerified": "2026-12-31"
+  },
+  {
+    "destination": "BLZ",
+    "issuers": [
+      "SCHENGEN"
+    ],
+    "documents": [
+      "visa"
+    ],
+    "grants": "free",
+    "days": 30,
+    "conditions": "Valid multiple-entry Schengen visa. Visits of up to 30 days.",
+    "source": "https://www.immigration.gov.bz/visa/visa-who-qualify/",
+    "lastVerified": "2026-12-31"
+  },
+  {
+    "destination": "GEO",
+    "issuers": [
+      "US",
+      "GB",
+      "SCHENGEN",
+      "CA",
+      "JP",
+      "AU"
+    ],
+    "documents": [
+      "visa",
+      "residence"
+    ],
+    "grants": "free",
+    "days": 90,
+    "conditions": "Visa or residence permit valid on the day of entry; 90 days in any 180. Many other issuers count too. The ordinance was amended in 2025, so check its current version.",
+    "source": "https://matsne.gov.ge/en/document/view/2867377",
+    "lastVerified": "2026-12-31"
+  },
+  {
+    "destination": "MNE",
+    "issuers": [
+      "US",
+      "GB",
+      "SCHENGEN",
+      "CA",
+      "JP",
+      "AU"
+    ],
+    "documents": [
+      "visa",
+      "residence"
+    ],
+    "grants": "free",
+    "days": 30,
+    "conditions": "Up to 30 days, never past the visa or permit expiry. Irish and New Zealand visas and permits also count.",
+    "source": "https://www.gov.me/en/article/visas",
+    "lastVerified": "2026-12-31"
+  },
+  {
+    "destination": "SRB",
+    "issuers": [
+      "US",
+      "SCHENGEN"
+    ],
+    "documents": [
+      "visa",
+      "residence"
+    ],
+    "grants": "free",
+    "days": 90,
+    "conditions": "Valid visa or residence permit of a Schengen/EU state or the US. 90 days in any 180, never past document expiry.",
+    "source": "https://www.mfa.gov.rs/en/citizens/frequently-asked-questions",
+    "lastVerified": "2026-12-31"
+  },
+  {
+    "destination": "SRB",
+    "issuers": [
+      "GB"
+    ],
+    "documents": [
+      "visa"
+    ],
+    "grants": "free",
+    "days": 90,
+    "conditions": "Valid UK visa (UK residence permits are not listed). 90 days in any 180, never past visa expiry.",
+    "source": "https://www.mfa.gov.rs/en/citizens/frequently-asked-questions",
+    "lastVerified": "2026-12-31"
+  },
+  {
+    "destination": "ALB",
+    "issuers": [
+      "US",
+      "GB",
+      "SCHENGEN"
+    ],
+    "documents": [
+      "visa",
+      "residence"
+    ],
+    "grants": "free",
+    "conditions": "Multiple-entry visa already used in the issuing country, or a valid residence permit (EU documents count). Leave Albania at least 3 days before it expires.",
+    "source": "https://ambasadat.gov.al/united-kingdom/en/newsroom/pyetje-te-shpeshta/",
+    "lastVerified": "2026-12-31"
+  },
+  {
+    "destination": "MKD",
+    "issuers": [
+      "SCHENGEN"
+    ],
+    "documents": [
+      "visa",
+      "residence"
+    ],
+    "grants": "free",
+    "days": 15,
+    "conditions": "Multiple-entry Schengen C visa valid 5+ days beyond the stay, or EU/Schengen temporary or permanent residence. 15 days per entry, 90 in any 180.",
+    "source": "https://mfa.gov.mk/en-GB/konzularni-uslugi/informacii-za-vlez-vo-rsm",
+    "lastVerified": "2026-12-31"
+  },
+  {
+    "destination": "MKD",
+    "issuers": [
+      "US",
+      "GB",
+      "CA"
+    ],
+    "documents": [
+      "visa",
+      "residence"
+    ],
+    "grants": "free",
+    "days": 15,
+    "conditions": "Multiple-entry visa (UK e-visa accepted) valid 5+ days beyond the stay, or residence permit. Temporary decision, valid 1 Jan to 31 Dec 2027.",
+    "source": "https://mfa.gov.mk/en-GB/konzularni-uslugi/informacii-za-vlez-vo-rsm",
+    "lastVerified": "2026-12-31"
+  },
+  {
+    "destination": "BIH",
+    "issuers": [
+      "US",
+      "SCHENGEN"
+    ],
+    "documents": [
+      "visa",
+      "residence"
+    ],
+    "grants": "free",
+    "days": 30,
+    "conditions": "Multiple-entry visa or residence permit of a Schengen/EU state or the US. Max 30 days per stay, 90 in any 180, within document validity.",
+    "source": "https://www.bihembassy.org/index.php?option=com_content&view=article&id=30&Itemid=171&lang=en",
+    "lastVerified": "2026-12-31"
+  },
+  {
+    "destination": "ARE",
+    "issuers": [
+      "US",
+      "GB",
+      "SCHENGEN"
+    ],
+    "documents": [
+      "visa",
+      "residence"
+    ],
+    "grants": "voa",
+    "days": 14,
+    "passports": [
+      "IND"
+    ],
+    "conditions": "US visa or Green Card, or UK/EU visa or residence, valid 6+ months. 14-day visa on arrival for AED 100, extendable once (60-day option for AED 250).",
+    "source": "https://www.uae-embassy.org/visas-for-non-us-citizens",
+    "lastVerified": "2026-12-31"
+  },
+  {
+    "destination": "ARE",
+    "issuers": [
+      "US",
+      "GB",
+      "SCHENGEN",
+      "JP",
+      "AU",
+      "CA"
+    ],
+    "documents": [
+      "residence"
+    ],
+    "grants": "voa",
+    "days": 14,
+    "passports": [
+      "IDN",
+      "VNM",
+      "THA",
+      "PHL",
+      "KEN",
+      "ZAF"
+    ],
+    "conditions": "Residence permit only, not a visa (EU, Singapore, Korea and NZ also count), valid 6+ months. 14-day visa on arrival, extendable once.",
+    "source": "https://www.uae-embassy.org/visas-for-non-us-citizens",
+    "lastVerified": "2026-12-31"
+  },
+  {
+    "destination": "OMN",
+    "issuers": [
+      "US",
+      "GB",
+      "SCHENGEN",
+      "CA",
+      "JP",
+      "AU"
+    ],
+    "documents": [
+      "visa",
+      "residence"
+    ],
+    "grants": "free",
+    "days": 14,
+    "passports": [
+      "DZA",
+      "AZE",
+      "BTN",
+      "CRI",
+      "CUB",
+      "EGY",
+      "SLV",
+      "GTM",
+      "HND",
+      "IND",
+      "JOR",
+      "KGZ",
+      "LAO",
+      "MDV",
+      "MRT",
+      "MEX",
+      "MAR",
+      "NIC",
+      "PAN",
+      "PER",
+      "TJK",
+      "TUN",
+      "TKM",
+      "VNM"
+    ],
+    "conditions": "Valid visa or residence (some GCC residents also qualify). Passport valid 6+ months, return ticket, hotel, insurance and funds. Not extendable.",
+    "source": "https://www.fm.gov.om/en/visitors/entry-visas/",
+    "lastVerified": "2026-12-31"
+  }
+]
