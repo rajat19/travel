@@ -10,6 +10,7 @@ interface Props {
   counts: Map<Value, number>;
   climateCount: number;
   passportLabel: string; // '' until a passport is chosen
+  passportError: string | null; // the chosen passport's visa file failed; the picker still works
   hoverValue: Value;
   onSpotlight: (match: Match) => void;
   onPickPassport: () => void;
@@ -17,7 +18,7 @@ interface Props {
 
 const TITLES: Record<Layer, string> = { temp: 'Daytime warmth', rain: 'Rainfall', best: 'Best time to go', visa: 'Visa access' };
 
-export const MapLegend: React.FC<Props> = ({ layer, month, pal, counts, climateCount, passportLabel, hoverValue, onSpotlight, onPickPassport }) => {
+export const MapLegend: React.FC<Props> = ({ layer, month, pal, counts, climateCount, passportLabel, passportError, hoverValue, onSpotlight, onPickPassport }) => {
   const [scrub, setScrub] = useState<number | null>(null);
   const continuous = layer === 'temp' || layer === 'rain';
   let body: React.ReactNode;
@@ -50,6 +51,8 @@ export const MapLegend: React.FC<Props> = ({ layer, month, pal, counts, climateC
       </div>
     );
     note = `${layer === 'temp' ? 'Average daytime high' : 'Average rainfall'} in ${month} · ${climateCount} countries with climate data`;
+  } else if (layer === 'visa' && passportLabel && passportError) {
+    body = <p className="lg-error">Couldn't load this passport's visa data ({passportError}). Pick another passport, or reload to retry.</p>;
   } else if (layer === 'visa' && !passportLabel) {
     body = <button type="button" className="link-btn" onClick={onPickPassport}>Choose your passport to see where you can go →</button>;
   } else {

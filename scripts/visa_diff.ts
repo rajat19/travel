@@ -23,9 +23,10 @@ const show = (f: VisaFile | undefined, dest: string) => {
 
 const sections: string[] = [];
 let total = 0;
-for (const p of [...new Set([...before.keys(), ...after.keys()])].sort()) {
+const byCode = (a: string, b: string) => a.localeCompare(b);
+for (const p of [...new Set([...before.keys(), ...after.keys()])].sort(byCode)) {
   const b = before.get(p), a = after.get(p);
-  const dests = [...new Set([...Object.keys(b?.requirements ?? {}), ...Object.keys(a?.requirements ?? {})])].sort();
+  const dests = [...new Set([...Object.keys(b?.requirements ?? {}), ...Object.keys(a?.requirements ?? {})])].sort(byCode);
   const lines = dests
     .filter(d => show(b, d) !== show(a, d))
     .map(d => `- ${d} ${name.get(d) ?? ''}: ${show(b, d)} → **${show(a, d)}**`);

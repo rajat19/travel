@@ -118,6 +118,8 @@
   .dark .lg-items i { box-shadow: 0 0 6px currentColor; }
   .lg-items em { margin-left: auto; font-style: normal; opacity: .6; font-variant-numeric: tabular-nums; }
   .lg-note { margin: 8px 0 0; font-size: 12px; opacity: .75; }
+  .lg-error { margin: 0; font-size: 13px; color: #b2182b; }
+  .dark .lg-error { color: #ff9da0; }
   .lg-note a { text-decoration: underline; text-underline-offset: 2px; }
 
   /* Year dial */

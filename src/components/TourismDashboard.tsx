@@ -153,7 +153,7 @@ export const TourismDashboard: React.FC = () => {
       />
       <MapLegend
         layer={layer} month={month} pal={pal} counts={counts} climateCount={tourismData.length}
-        passportLabel={passportLabel} hoverValue={hover === null ? undefined : values[hover]}
+        passportLabel={passportLabel} passportError={visa.passportError} hoverValue={hover === null ? undefined : values[hover]}
         onSpotlight={(fn) => setSpotlight(() => fn)} onPickPassport={focusPassport}
       />
       <YearDial m={m} onMonth={setMonth} playing={playing} onTogglePlay={togglePlay} bars={dial.bars} caption={dial.caption} />

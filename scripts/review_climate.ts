@@ -80,11 +80,11 @@ async function validateWithOllama(countryName: string, monthlyData: any): Promis
         const data = await response.json();
         console.log("Raw Ollama Data:", JSON.stringify(data).substring(0, 200) + '...');
         
-        let rawText = data.response || data.thinking || '';
-        
+        const rawText: string = data.response || data.thinking || '';
+
         // Sometimes models wrap JSON in markdown blocks
-        const jsonMatch = rawText.match(/```(?:json)?\s*([\s\S]*?)```/);
-        const jsonStr = jsonMatch ? jsonMatch[1] : rawText;
+        const fenced = rawText.split('```');
+        const jsonStr = fenced.length >= 3 ? fenced[1].replace(/^json/, '') : rawText;
         
         return JSON.parse(jsonStr) as ValidationResult;
     } catch (error) {
