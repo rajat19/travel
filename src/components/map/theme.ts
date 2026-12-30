@@ -29,7 +29,7 @@ export const VISA_LABEL: Record<VisaKind, string> = {
 
 /** Linear RGB interpolation through hex stops, t in [0, 1]. */
 const ramp = (stops: string[]) => {
-  const rgb = stops.map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)));
+  const rgb = stops.map((h) => [1, 3, 5].map((i) => Number.parseInt(h.slice(i, i + 2), 16)));
   return (t: number) => {
     const x = Math.max(0, Math.min(1, t)) * (rgb.length - 1);
     const i = Math.min(Math.floor(x), rgb.length - 2), f = x - i;

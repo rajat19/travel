@@ -66,10 +66,13 @@ export const MapLegend: React.FC<Props> = ({ layer, month, pal, counts, climateC
     body = (
       <ul className="lg-items">
         {order.map((k) => (
-          <li key={String(k)} tabIndex={0}
-            onPointerEnter={() => onSpotlight((v) => v === k)} onPointerLeave={() => onSpotlight(null)}
-            onFocus={() => onSpotlight((v) => v === k)} onBlur={() => onSpotlight(null)}>
-            <i style={{ background: colour(k) }} />{label(k)}<em>{counts.get(k) ?? 0}</em>
+          <li key={String(k)}>
+            {/* Hover or focus spotlights the matching countries. */}
+            <button type="button"
+              onPointerEnter={() => onSpotlight((v) => v === k)} onPointerLeave={() => onSpotlight(null)}
+              onFocus={() => onSpotlight((v) => v === k)} onBlur={() => onSpotlight(null)}>
+              <i style={{ background: colour(k) }} />{label(k)}<em>{counts.get(k) ?? 0}</em>
+            </button>
           </li>
         ))}
       </ul>
