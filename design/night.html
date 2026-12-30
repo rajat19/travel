@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wanderer · Night Earth direction</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="shared.css">
+<style>
+  :root { --bg: #04060d; --text: #e6ecff; --muted: #8b97b8; --glass: rgba(18, 24, 42, .55); --line: rgba(160, 190, 255, .14); --glow: #7cc4ff; --gold: #ffd66e; --focus: #7cc4ff; }
+  body { color: var(--text); font-family: 'Space Grotesk', system-ui, sans-serif; font-size: 14px;
+    background: radial-gradient(ellipse 80% 70% at 50% 45%, #0b1532 0%, #060a18 55%, #020308 100%); }
+  /* Starfield: a few tiled dot layers, slowly drifting. */
+  body::before { content: ''; position: fixed; inset: -50%; z-index: 0; pointer-events: none; opacity: .7;
+    background-image:
+      radial-gradient(1px 1px at 20px 30px, #fff, transparent), radial-gradient(1px 1px at 120px 80px, #cfe0ff, transparent),
+      radial-gradient(1.5px 1.5px at 200px 160px, #fff, transparent), radial-gradient(1px 1px at 60px 190px, #9fb8ff, transparent),
+      radial-gradient(1px 1px at 260px 40px, #fff, transparent), radial-gradient(1.2px 1.2px at 170px 250px, #fff8e0, transparent);
+    background-size: 290px 290px; animation: drift 240s linear infinite; }
+  @keyframes drift { to { transform: translate(290px, 145px); } }
+  #map { z-index: 1; }
+
+  .country { stroke: #04060d; stroke-width: .5px; }
+  .country.has-data { fill-opacity: .92; }
+  .glow { filter: url(#glow); }
+  .country.sel { stroke: #fff; stroke-width: 1.8px; animation: pulse 1.8s ease-in-out infinite; }
+  @keyframes pulse { 50% { stroke-opacity: .35; } }
+
+  #bar, #legend, #drawer, #tip, .zoomctl button { background: var(--glass); backdrop-filter: blur(22px) saturate(160%); -webkit-backdrop-filter: blur(22px) saturate(160%);
+    border: 1px solid var(--line); box-shadow: 0 10px 40px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .06); }
+  #bar { border-radius: 999px; padding: 6px 8px 6px 20px; }
+  .brand { font-weight: 700; letter-spacing: .3em; font-size: 12px; text-transform: uppercase; color: var(--muted); }
+  .brand::before { content: '●'; color: var(--gold); margin-right: 8px; text-shadow: 0 0 10px var(--gold); }
+  .seg { background: rgba(255, 255, 255, .04); border-radius: 999px; padding: 3px; }
+  .seg button { border-radius: 999px; color: var(--muted); font-weight: 500; transition: color .2s, background .2s, box-shadow .2s; }
+  .seg button:hover { color: var(--text); }
+  .seg button[aria-checked=true] { color: #061024; background: linear-gradient(180deg, #e9f3ff, #a9d2ff); box-shadow: 0 0 18px rgba(124, 196, 255, .55); }
+  .month output { font-family: 'JetBrains Mono', monospace; font-size: 13px; color: var(--gold); text-shadow: 0 0 8px rgba(255, 214, 110, .6); }
+  .month input { -webkit-appearance: none; appearance: none; height: 4px; border-radius: 4px; background: linear-gradient(90deg, #2a3a66, #7cc4ff); }
+  .month input::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 0 12px #7cc4ff, 0 0 2px #fff; }
+  .month input::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 0 12px #7cc4ff; }
+  .play { border-radius: 50%; background: rgba(255, 255, 255, .08); font-size: 11px; }
+  .passport span { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .12em; }
+  .passport select { background: rgba(255, 255, 255, .06); border: 1px solid var(--line); border-radius: 999px; padding: 6px 10px; color-scheme: dark; }
+  .finder { border-radius: 999px; padding: 7px 14px; background: linear-gradient(90deg, rgba(255, 214, 110, .14), rgba(124, 196, 255, .14)); }
+
+  #legend { border-radius: 18px; }
+  #legend h3 { font-size: 12px; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  .lg-ramp { filter: url(#glow-soft); }
+  .lg-frame { stroke: rgba(255, 255, 255, .15); }
+  .lg-axis text { fill: var(--muted); font-family: 'JetBrains Mono', monospace; font-size: 10px; }
+  .lg-axis line { stroke: rgba(255, 255, 255, .3); }
+  .lg-ptr { fill: #fff; filter: drop-shadow(0 0 4px #7cc4ff); }
+  .lg-sw { filter: drop-shadow(0 0 4px currentColor); }
+  .lg-items li { padding: 2px 4px; }
+  .lg-items li:hover, .lg-items li:focus { background: rgba(255, 255, 255, .06); }
+  .lg-note { color: var(--muted); }
+  .pick-passport { color: var(--gold); }
+
+  .zoomctl button { border-radius: 12px; color: var(--text); font-size: 16px; }
+  #tip { border-radius: 12px; }
+  #tip span { color: var(--gold); font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+
+  #drawer { border-radius: 24px; }
+  .drawer-body h2 { font-size: 28px; font-weight: 600; letter-spacing: -.01em; }
+  .drawer-body .sub { color: var(--muted); }
+  .drawer-body .sub b { color: var(--gold); font-weight: 500; }
+  .eyebrow { color: var(--muted); letter-spacing: .2em; }
+  .big span { font-weight: 300; font-size: 56px; letter-spacing: -.03em; background: linear-gradient(180deg, #fff, #ffd66e); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 16px rgba(255, 214, 110, .35)); }
+  .big small { color: var(--muted); }
+  .desc { color: #c9d3ef; }
+  .badge { font-weight: 600; }
+  .best-best, .visa-free { background: #ffd66e; color: #241a00; box-shadow: 0 0 14px rgba(255, 214, 110, .55); }
+  .best-okay, .visa-voa, .visa-evisa { background: rgba(124, 196, 255, .2); color: #bfe2ff; }
+  .best-avoid, .visa-required, .visa-none, .visa-na { background: rgba(255, 255, 255, .07); color: var(--muted); }
+  .mini-rain { fill: #3b8fd6; opacity: .55; }
+  .mini-day { stroke: #ffd66e; filter: drop-shadow(0 0 4px rgba(255, 214, 110, .8)); }
+  .mini-night { stroke: #9a8cff; }
+  .mini-dot { fill: #fff; filter: drop-shadow(0 0 6px #ffd66e); }
+  .mini-hl { fill: rgba(255, 255, 255, .06); }
+  .mini-axis text { fill: var(--muted); font-family: 'JetBrains Mono', monospace; }
+  .k-day { background: #ffd66e; } .k-night { background: #9a8cff; } .k-rain { background: #3b8fd6; height: 8px !important; }
+  .region { border-bottom: 1px solid var(--line); }
+  .grip { color: var(--text); }
+
+  .readout { position: fixed; z-index: 4; left: 24px; top: 90px; pointer-events: none; font-weight: 700; line-height: .85;
+    font-size: clamp(60px, 9vw, 140px); letter-spacing: -.04em; color: transparent; -webkit-text-stroke: 1px rgba(160, 190, 255, .16); }
+  .readout small { display: block; font-size: 13px; letter-spacing: .3em; font-weight: 500; -webkit-text-stroke: 0; color: var(--muted); margin-top: 12px; text-transform: uppercase; }
+
+  @media (max-width: 720px) {
+    #bar { border-radius: 24px 24px 0 0; padding: 10px 12px calc(12px + env(safe-area-inset-bottom)); }
+    .seg { width: 100%; }
+    #legend { border-radius: 14px; }
+    #drawer { border-radius: 24px 24px 0 0; }
+    .readout { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="readout" aria-hidden="true"><span id="ro-m"></span><small id="ro-l"></small></div>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
+<script type="module">
+import { boot, MONTHS, LAYERS } from './shared.js';
+
+boot({
+  brand: 'Wanderer',
+  projection: () => d3.geoNaturalEarth1(),
+  swatchRadius: 7,
+  playMs: 1000,
+  scales: {
+    // Plasma: perceptually uniform, lightness rises with heat, readable with any colour vision.
+    temp: (t) => d3.interpolatePlasma(0.06 + t * 0.9),
+    rain: d3.interpolateRgbBasis(['#13213d', '#1b4f8a', '#2b8fd0', '#5fd3f0', '#d4fbff']),
+    // The world lights up where it's a good time to go.
+    best: { best: '#ffd66e', okay: '#8a6b33', avoid: '#262d46' },
+    visa: { home: '#ff9de2', free: '#e6fbff', voa: '#8fd8ff', evisa: '#4a8ee6', required: '#4b3f8f', none: '#2a1d36' },
+    none: '#0f1628',
+  },
+  mount({ defs }) {
+    defs.html(`
+      <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+        <feGaussianBlur stdDeviation="3.2" result="b"/>
+        <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+      <filter id="glow-soft"><feGaussianBlur stdDeviation="1.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      <filter id="atmo" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="14"/></filter>
+      <pattern id="lights" width="3.2" height="3.2" patternUnits="userSpaceOnUse">
+        <circle cx="1.6" cy="1.6" r=".5" fill="#ffe2a8" fill-opacity=".22"/>
+      </pattern>`);
+    document.querySelector('.countries').classList.add('glow');
+  },
+  decorate({ below, above, path, data }) {
+    const sphere = { type: 'Sphere' };
+    below.append('path').datum(sphere).attr('d', path).attr('fill', 'none').attr('stroke', '#3a8cff').attr('stroke-opacity', .35).attr('stroke-width', 26).attr('filter', 'url(#atmo)');
+    below.append('path').datum(sphere).attr('d', path).attr('fill', '#050a18');
+    below.append('path').datum(d3.geoGraticule10()).attr('d', path).attr('fill', 'none').attr('stroke', '#7cc4ff').attr('stroke-opacity', .07).attr('stroke-width', .6);
+    below.append('path').datum(sphere).attr('d', path).attr('fill', 'none').attr('stroke', '#7cc4ff').attr('stroke-opacity', .35).attr('stroke-width', .8);
+    // City-light dot matrix laid over every landmass.
+    above.append('path').datum(data.land).attr('d', path).attr('fill', 'url(#lights)');
+  },
+  update({ state }) {
+    document.getElementById('ro-m').textContent = state.layer === 'visa' ? 'Visa' : MONTHS[state.m - 1].slice(0, 3);
+    document.getElementById('ro-l').textContent = state.layer === 'visa' ? 'Where your passport opens doors' : LAYERS[state.layer];
+  },
+});
+</script>
+</body>
+</html>
