@@ -31,14 +31,15 @@ const MiniChart: React.FC<{ c: CountryData; m: number; pal: Palette; onMonth: (m
   const x = (i: number) => L + i * bw + bw / 2;
   const yT = (v: number) => H - B - ((v - lo) / (hi - lo)) * (H - B - T);
   const yR = (v: number) => H - B - (v / rMax) * (H - B - T - 30);
-  const line = (k: 'avgDayTemp' | 'avgNightTemp') => rows.map((r, i) => (r ? `${x(i)},${yT(r[k])}` : null)).filter(Boolean).join(' ');
+  // A new segment starts after each month with no data, so the line breaks there instead of bridging the gap.
+  const line = (k: 'avgDayTemp' | 'avgNightTemp') => rows.map((r, i) => (r ? `${rows[i - 1] ? 'L' : 'M'}${x(i)},${yT(r[k])}` : '')).join('');
   const tTicks = Array.from({ length: (hi - lo) / 10 + 1 }, (_, i) => lo + i * 10).filter((_, i, a) => a.length < 6 || i % 2 === 0);
   return (
     <svg className="mini" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Monthly temperature and rainfall in ${c.name}`}>
       <rect className="mini-hl" x={x(m - 1) - bw / 2} width={bw} y={T - 6} height={H - B - T + 22} rx={4} />
       {rows.map((r, i) => r && <rect key={i} className="mini-rain" x={x(i) - bw * 0.32} width={bw * 0.64} y={yR(r.rainfall)} height={yR(0) - yR(r.rainfall)} rx={1.5} />)}
-      <polyline className="mini-night" points={line('avgNightTemp')} />
-      <polyline className="mini-day" points={line('avgDayTemp')} />
+      <path className="mini-night" d={line('avgNightTemp')} />
+      <path className="mini-day" d={line('avgDayTemp')} />
       {rows[m - 1] && <circle className="mini-dot" cx={x(m - 1)} cy={yT(rows[m - 1].avgDayTemp)} r={3.5} />}
       {rows.map((r, i) => r && <rect key={i} x={x(i) - bw * 0.32} width={bw * 0.64} y={H - B + 4} height={5} rx={1} fill={pal.best[r.bestTime]} />)}
       <g className="mini-axis">

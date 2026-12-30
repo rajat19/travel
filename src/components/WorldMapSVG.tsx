@@ -129,7 +129,8 @@ export const WorldMapSVG: React.FC<Props> = ({ places, fills, dimmed, selected, 
         }}
         onClick={(e) => {
           const i = indexOf(e);
-          if (i !== null) onSelect(places[i].key === selected ? '' : places[i].key);
+          // e.detail counts clicks: a double-click's second click would close the drawer the first one opened.
+          if (i !== null && e.detail < 2) onSelect(places[i].key === selected ? '' : places[i].key);
         }}
         onKeyDown={(e) => {
           const i = indexOf(e);

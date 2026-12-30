@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useNavigationType, useSearchParams } from 'react-router-dom';
 import { findCountry } from '@/lib';
 import { useTourismData, useVisaData, useWorldData } from '@/hooks';
 import { WorldMapSVG } from './WorldMapSVG';
@@ -33,14 +33,36 @@ export const TourismDashboard: React.FC = () => {
   const passportQuery = findCountry(query.get('p') ?? '');
   const passport = passportQuery?.passport ? passportQuery.iso3 : '';
   const selected = findCountry(query.get('c') ?? '')?.iso3 ?? query.get('c') ?? '';
-  const update = useCallback((patch: Record<string, string | number>) => setQuery((prev) => {
+  const update = useCallback((patch: Record<string, string | number>, push = false) => setQuery((prev) => {
     const next = new URLSearchParams(prev);
     for (const [k, v] of Object.entries(patch)) {
       if (v) next.set(k, String(v));
       else next.delete(k);
     }
     return next;
-  }, { replace: true }), [setQuery]);
+  }, { replace: !push }), [setQuery]);
+
+  // Opening a country pushes a history entry, so Back (or a phone's back gesture) closes the drawer instead of leaving the site.
+  const navigate = useNavigate();
+  const navType = useNavigationType();
+  const pushed = useRef(false);
+  const select = useCallback((c: string) => {
+    if (!c && pushed.current) { navigate(-1); return; }
+    if (c && !selected) pushed.current = true;
+    update({ c }, !!c && !selected);
+  }, [selected, navigate, update]);
+  // Going back restores the entry from before the drawer opened: keep the month, layer and passport picked since.
+  const lastQuery = useRef(query);
+  useEffect(() => {
+    const before = lastQuery.current;
+    lastQuery.current = query;
+    if (query.get('c')) return;
+    pushed.current = false;
+    if (navType !== 'POP' || !before.get('c')) return;
+    const next = new URLSearchParams(before);
+    next.delete('c');
+    if (next.toString() !== query.toString()) setQuery(next, { replace: true });
+  }, [query, navType, setQuery]);
 
   const { worldData, loading: worldLoading, error: worldError } = useWorldData();
   const { tourismData, loading: climateLoading, error: climateError } = useTourismData();
@@ -117,23 +139,31 @@ export const TourismDashboard: React.FC = () => {
   const setMonth = (next: number) => { setPlaying(false); update({ m: next }); };
 
   // The whole page takes the month's palette (index.css derives the dark variant).
+  // The first month applies at once; without this the page fades in from the stylesheet's January.
+  const painted = useRef(false);
   useEffect(() => {
-    const s = document.documentElement.style;
-    ['--m-a', '--m-b', '--m-accent', '--m-ink'].forEach((k, j) => s.setProperty(k, MONTH_PALETTE[m - 1][j]));
+    const root = document.documentElement;
+    if (!painted.current) root.style.transition = 'none';
+    ['--m-a', '--m-b', '--m-accent', '--m-ink'].forEach((k, j) => root.style.setProperty(k, MONTH_PALETTE[m - 1][j]));
+    if (!painted.current) {
+      getComputedStyle(root).getPropertyValue('--s-a'); // flush styles while transitions are off
+      root.style.transition = '';
+      painted.current = true;
+    }
   }, [m]);
 
   // Keyboard: 1–4 layers, ←/→ months, Esc closes the drawer.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.target as Element).closest?.('input, select, textarea, [role=slider]') || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.key === 'Escape') update({ c: '' });
+      if (e.key === 'Escape') select('');
       if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { setPlaying(false); update({ m: ((m - 1 + (e.key === 'ArrowRight' ? 1 : 11)) % 12) + 1 }); }
       const l = (Object.keys(LAYERS) as Layer[])[Number(e.key) - 1];
       if (l) update({ layer: l });
     };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
-  }, [m, update]);
+  }, [m, update, select]);
 
   const place = places.find((p) => p.key === selected);
   const bestCount = useMemo(() => MONTHS.map((k) => tourismData.filter((c) => c.monthlyData[k]?.bestTime === 'best').length), [tourismData]);
@@ -179,11 +209,11 @@ export const TourismDashboard: React.FC = () => {
         place={place} m={m} pal={pal} passportLabel={passportLabel}
         visa={visaOf(place)} visaLoading={visaLoading}
         visaDays={place?.iso3 ? visaDays?.[place.iso3] : undefined}
-        onClose={() => update({ c: '' })} onMonth={setMonth} passports={passports} onPassport={(p) => update({ p })}
+        onClose={() => select('')} onMonth={setMonth} passports={passports} onPassport={(p) => update({ p })}
       />
       <WorldMapSVG
         places={places} fills={fills} dimmed={dimmed} selected={selected} sunLat={sunLat(m)}
-        onSelect={(c) => update({ c })} onHover={setHover} tipRef={tipRef}
+        onSelect={select} onHover={setHover} tipRef={tipRef}
       />
       <div ref={tipRef} className={`map-tip glass${hovered ? ' on' : ''}`} role="tooltip">
         {hovered && <><b>{flag(hovered.iso2)} {hovered.name}</b><span>{formatValue(values[hover!], layer)}</span></>}
