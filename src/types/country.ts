@@ -30,4 +30,12 @@ export interface MonthData {
     rainfall: number; // mm
     description?: string;
     bestTime: 'best' | 'okay' | 'avoid'; // Best time to visit rating
+    // 1991-2020 normals from scripts/build_climate.ts
+    wetDays?: number; // days with >= 1 mm rain
+    humidity?: number; // %
+    dewPoint?: number; // Celsius
+    sunshine?: number; // hours per day
+    seaTemp?: number; // Celsius, absent inland
+    stormRisk?: number; // share of years with a tropical storm within 300 km, 0..1
+    score?: number; // 0-100 comfort score behind bestTime
 }

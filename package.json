@@ -13,6 +13,7 @@
     "build": "npm run build:data && vite build",
     "build:dev": "npm run build:data && vite build --mode development",
     "build:data": "node --import tsx scripts/build_data.ts",
+    "build:climate": "node --import tsx scripts/build_climate.ts",
     "lint": "eslint .",
     "preview": "vite preview",
     "validate-data": "node --import tsx scripts/build_data.ts --check",
