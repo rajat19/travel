@@ -2,8 +2,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import type { CountryData, MonthData } from '../src/types';
-import { DEFAULT_FINDER, continentOf, findPicks, findTwins, fitsVisa, readFinder, together, whyLine, writeFinder } from '../src/lib/finder';
+import { DEFAULT_FINDER, VISA_OK, type VisaOk, continentOf, findPicks, findTwins, fitsVisa, readFinder, together, whyLine, writeFinder } from '../src/lib/finder';
 import { MONTHS, type VisaFile } from '../src/lib/data';
+import { readVisaCsv, visaByPassport } from './data';
 
 const json = (f: string) => JSON.parse(readFileSync(new URL(`../data/${f}`, import.meta.url), 'utf8'));
 const registry: { iso2: string; iso3: string; name: string; centroid: [number, number] }[] = json('countries.json');
@@ -43,6 +44,11 @@ assert.equal(fitsVisa('IND', DEFAULT_FINDER, both), 'evisa');
 assert.deepEqual(findPicks(world, { ...f, minDays: 60 }, [5, 6], visa).map((p) => p.country.code), ['ES', 'PT']);
 assert.deepEqual(findPicks(world, { ...f, minDays: 60 }, [5, 6], both).map((p) => p.country.code), ['ES']); // Portugal: 30 days together
 assert.equal(whyLine(findPicks(world, f, [5], both).find((p) => p.iso3 === 'PRT')!, f, false), '25°C, dry, 50% humidity, visa-free 30 days');
+// "Visa required" is opt-in; no admission never passes; the stay minimum only binds visa-free; with p2 the weaker entry decides.
+const all = { ...DEFAULT_FINDER, visa: VISA_OK };
+assert.equal(fitsVisa('RUS', DEFAULT_FINDER, both), null);
+assert.equal(fitsVisa('RUS', { ...all, minDays: 90 }, both), 'sticker'); // IND sticker + GBR eVisa
+assert.equal(fitsVisa('PRK', all, { passport: 'IND', requirements: { PRK: 'none' }, days: {} }), null);
 
 // URL state survives a round trip, and junk falls back to the defaults.
 const q = (s: string) => new URLSearchParams(s);
@@ -53,6 +59,10 @@ assert.equal(params.toString(), 'f=1&fm=3.4&flo=-2&fwet=12&fv=free&fd=30&freg=eu
 assert.deepEqual(readFinder(q('f=1&fm=0.13.x&flo=hot&fhi=99&fv=bribe&freg=mars&fwet=any')), { ...DEFAULT_FINDER, tempMax: 40, rainUnit: 'days' });
 assert.equal(readFinder(q('flo=10')), null);
 assert.deepEqual(Object.values(writeFinder(null)).filter(Boolean), []);
+assert.equal(writeFinder(DEFAULT_FINDER).fv, '');
+assert.equal(writeFinder(all).fv, 'free.voa.evisa.sticker');
+assert.deepEqual(readFinder(q('f=1&fv=free.voa.evisa.sticker'))!.visa, VISA_OK);
+assert.deepEqual(readFinder(q('f=1&fv=free.voa'))!.visa, ['free', 'voa']); // links from before "Visa required" read the same
 
 // Weather twins on the real data: an identical month is the nearest, and Portugal's May twins are close on every feature.
 const climate: Record<string, Pick<CountryData, 'monthlyData'>> = json('climate.json');
@@ -70,6 +80,13 @@ for (const { country: c, d } of twins) {
   assert.ok(Math.abs(d.humidity - may.humidity) <= 12 && Math.abs(d.sunshine - may.sunshine) <= 2, `${c.name} humidity or sun`);
 }
 assert.deepEqual(findTwins(countries, 'XXX', 5, 12), []);
+
+// Real visa data: an Indian passport needs a visa for the USA, so the USA shows only with "Visa required" ticked.
+const ind = visaByPassport(readVisaCsv('data/visa_tidy_iso3.csv')).get('IND')!;
+assert.equal(ind.requirements.USA, 'sticker');
+const showsUsa = (visa: VisaOk[]) => findPicks(countries, { ...DEFAULT_FINDER, visa }, [5], ind).some((p) => p.iso3 === 'USA');
+assert.ok(!showsUsa(DEFAULT_FINDER.visa), 'USA without Visa required');
+assert.ok(showsUsa([...DEFAULT_FINDER.visa, 'sticker']), 'USA with Visa required');
 
 console.log(`finder ok: Portugal in May feels like ${twins.map((t) => t.country.name).join(', ')} in December`);
 console.log(`top picks in ${MONTHS[2]} (defaults, no passport): ${findPicks(countries, DEFAULT_FINDER, [3]).slice(0, 5).map((p) => `${p.country.name} ${p.d.score}`).join(', ')}`);
