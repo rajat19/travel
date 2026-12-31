@@ -49,7 +49,7 @@ const layout = (w: number, h: number, open: boolean) => {
 const flat = geoPath(geoEqualEarth());
 const focusOf = (f: Feature) => geoEqualEarth().invert!(flat.centroid(f))!;
 
-/** WebGL globe (#8) with deck.gl's GlobeView: the 2D map's props (bar `overlay`: My map stays flat), and the 2D map again if WebGL fails. */
+/** WebGL globe (#8) with deck.gl's GlobeView: the 2D map's props (bar `overlay`: My map's scratch-off stays 2D), and the 2D map again if WebGL fails. */
 export default function Globe(props: Props) {
   const { places, fills, dimmed, selected, sunLat } = props;
   const [failed, setFailed] = useState(false);

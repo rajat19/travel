@@ -12,6 +12,7 @@ import { CommandBar, CountryDrawer, MapLegend, YearDial } from './map';
 import { FinderPanel } from './finder/FinderPanel';
 import { PassportPanel, RankChip } from './map/PassportPower';
 import { MyMapLayer, MyMapLegend } from './travel/MyMap';
+import { MINE } from './travel/poster';
 import {
   LAYERS, Layer, MONTHS, MONTH_PALETTE, PALETTES, Place, Value, VisaKind, VISA_LABEL, colourOf, flag, formatValue, sunLat,
 } from './map/theme';
@@ -50,8 +51,7 @@ export const TourismDashboard: React.FC = () => {
   const passport2Query = findCountry(query.get('p2') ?? '');
   const passport2 = passport && passport2Query?.passport && passport2Query.iso3 !== passport ? passport2Query.iso3 : '';
   const selected = findCountry(query.get('c') ?? '')?.iso3 ?? query.get('c') ?? '';
-  // My map stays flat: its foil, hatching and scratch-off reveal are SVG. ?view=globe stays in the URL, so the globe returns with the other layers.
-  const globe = query.get('view') === 'globe' && layer !== 'mine' && hasWebGL2();
+  const globe = query.get('view') === 'globe' && hasWebGL2();
   const update = useCallback((patch: Record<string, string | number>, push = false) => setQuery((prev) => {
     const next = new URLSearchParams(prev);
     for (const [k, v] of Object.entries(patch)) {
@@ -146,6 +146,11 @@ export const TourismDashboard: React.FC = () => {
 
   const values = useMemo(() => places.map(valueOf), [places, valueOf]);
   const fills = useMemo(() => values.map((v) => colourOf(v, layer, pal)), [values, layer, pal]);
+  // The globe can't paint SVG patterns, so My map's foil and hatching become flat colours there (its scratch-off stays 2D).
+  const globeFills = useMemo(() => {
+    const c = MINE[dark ? 'dark' : 'light'];
+    return layer === 'mine' ? values.map((v) => (v === 'visited' ? c.visited : v === 'wishlist' ? c.wish : c.foil[1])) : fills;
+  }, [layer, values, fills, dark]);
   // Count countries, not shapes: Australia's Ashmore and Cartier shares its key.
   const counts = useMemo(() => {
     const out = new Map<Value, number>();
@@ -247,7 +252,7 @@ export const TourismDashboard: React.FC = () => {
       <CommandBar
         layer={layer} onLayer={(l) => update({ layer: l })}
         passport={passport} passports={passports} onPassport={(p) => update({ p })}
-        dark={dark} onToggleDark={toggleDark} globe={globe} onGlobe={layer === 'mine' ? undefined : () => update({ view: globe ? '' : 'globe' })}
+        dark={dark} onToggleDark={toggleDark} globe={globe} onGlobe={() => update({ view: globe ? '' : 'globe' })}
         finderOpen={!!finder} onFinder={() => setFinder(finder ? null : DEFAULT_FINDER)}
       >
         <RankChip passport={passport} power={power} />
@@ -281,7 +286,7 @@ export const TourismDashboard: React.FC = () => {
       />
       {globe ? (
         <Suspense fallback={null}>
-          <Globe places={places} fills={fills} dimmed={dimmed} selected={selected} sunLat={sunLat(m)} onSelect={select} onHover={setHover} tipRef={tipRef} />
+          <Globe places={places} fills={globeFills} dimmed={dimmed} selected={selected} sunLat={sunLat(m)} onSelect={select} onHover={setHover} tipRef={tipRef} />
         </Suspense>
       ) : (
         <WorldMapSVG
