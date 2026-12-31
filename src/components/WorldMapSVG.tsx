@@ -21,7 +21,8 @@ interface Props {
   onSelect: (key: string) => void;
   onHover: (index: number | null) => void;
   tipRef: React.RefObject<HTMLDivElement>;
-  overlay?: (project: GeoProjection) => React.ReactNode; // drawn above the countries, zooms with them
+  overlay?: (path: ReturnType<typeof geoPath>) => React.ReactNode; // drawn over the countries and under the selection (the My map layer)
+  markers?: (project: GeoProjection) => React.ReactNode; // drawn on top of everything (seasonal phenomena), zooms with the map
 }
 
 // Memoised so hover, tooltip and drawer updates never re-render ~240 country paths.
@@ -34,7 +35,7 @@ const CountryPaths = memo(({ places, paths, fills, dimmed }: { places: Place[]; 
   </g>
 ));
 
-export const WorldMapSVG: React.FC<Props> = ({ places, fills, dimmed, selected, sunLat, onSelect, onHover, tipRef, overlay }) => {
+export const WorldMapSVG: React.FC<Props> = ({ places, fills, dimmed, selected, sunLat, onSelect, onHover, tipRef, overlay, markers }) => {
   const wrapRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const gRef = useRef<SVGGElement>(null);
@@ -151,10 +152,11 @@ export const WorldMapSVG: React.FC<Props> = ({ places, fills, dimmed, selected, 
           <path d={sphere.outline} className="map-sphere" />
           <path d={sphere.graticule} className="map-graticule" />
           <CountryPaths places={places} paths={paths} fills={fills} dimmed={dimmed} />
+          {overlay?.(path)}
           {sel.map((i) => <path key={i} d={paths[i]} className="country-sel" />)}
           <path d={sun.line} className="sunline" />
           <text x={sun.x} y={sun.y - 6} className="sunlabel">{sun.label}</text>
-          {size && overlay?.(projection)}
+          {size && markers?.(projection)}
         </g>
       </svg>
       <div className="zoomctl" role="group" aria-label="Zoom">

@@ -2,13 +2,14 @@
 import type { Feature } from 'geojson';
 import type { CountryData, MonthData } from '@/types';
 import { MONTHS } from '@/lib/data';
+import type { Mark } from '@/lib/travel';
 
 export { MONTHS };
-export type Layer = 'temp' | 'rain' | 'best' | 'visa';
-export const LAYERS: Record<Layer, string> = { temp: 'Temperature', rain: 'Rainfall', best: 'Best time', visa: 'Visa' };
+export type Layer = 'temp' | 'rain' | 'best' | 'visa' | 'mine';
+export const LAYERS: Record<Layer, string> = { temp: 'Temperature', rain: 'Rainfall', best: 'Best time', visa: 'Visa', mine: 'My map' };
 export type Best = MonthData['bestTime'];
 export type VisaKind = 'home' | 'free' | 'voa' | 'evisa' | 'sticker' | 'none';
-export type Value = number | Best | VisaKind | undefined;
+export type Value = number | Best | VisaKind | Mark | undefined;
 
 /** A map feature joined to the countries registry and its climate. */
 export interface Place {
@@ -71,12 +72,14 @@ export const PALETTES: Record<'light' | 'dark', Palette> = {
 };
 
 export const colourOf = (v: Value, layer: Layer, pal: Palette): string => {
+  if (layer === 'mine') return v === 'wishlist' ? 'url(#mm-wish)' : 'url(#mm-foil)'; // travel/MyMap.tsx defines both and reveals visited countries on top
   if (v === undefined) return pal.none;
   if (layer === 'temp' || layer === 'rain') return pal[layer](toT[layer](v as number));
   return layer === 'best' ? pal.best[v as Best] : pal.visa[v as VisaKind];
 };
 
 export const formatValue = (v: Value, layer: Layer): string => {
+  if (layer === 'mine') return v === 'visited' ? 'Been here' : v === 'wishlist' ? 'On your wishlist' : 'Not yet';
   if (v === undefined) return 'No data yet';
   if (layer === 'temp') return `${v}°C`;
   if (layer === 'rain') return `${v} mm`;
