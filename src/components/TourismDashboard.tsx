@@ -14,10 +14,10 @@ import {
 } from './map/theme';
 
 type Match = ((v: Value) => boolean) | null;
-// The canvas globe (#8) loads on demand behind ?view=globe. Without canvas, or if its chunk fails to load, the 2D map stands in.
+// The WebGL globe (#8, deck.gl) loads on demand behind ?view=globe. Without WebGL2, or if its chunk fails to load, the 2D map stands in.
 const Globe = lazy<typeof WorldMapSVG>(() => import('./globe/Globe').catch(() => ({ default: WorldMapSVG })));
-let canvas2d: boolean | undefined;
-const hasCanvas = () => (canvas2d ??= !!document.createElement('canvas').getContext?.('2d'));
+let webgl2: boolean | undefined;
+const hasWebGL2 = () => (webgl2 ??= !!document.createElement('canvas').getContext?.('webgl2'));
 const focusPassport = () => {
   const el = document.getElementById('passport') as (HTMLSelectElement & { showPicker?: () => void }) | null;
   el?.focus();
@@ -47,7 +47,7 @@ export const TourismDashboard: React.FC = () => {
   const passport2Query = findCountry(query.get('p2') ?? '');
   const passport2 = passport && passport2Query?.passport && passport2Query.iso3 !== passport ? passport2Query.iso3 : '';
   const selected = findCountry(query.get('c') ?? '')?.iso3 ?? query.get('c') ?? '';
-  const globe = query.get('view') === 'globe' && hasCanvas();
+  const globe = query.get('view') === 'globe' && hasWebGL2();
   const update = useCallback((patch: Record<string, string | number>, push = false) => setQuery((prev) => {
     const next = new URLSearchParams(prev);
     for (const [k, v] of Object.entries(patch)) {

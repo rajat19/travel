@@ -22,6 +22,8 @@
     "check:finder": "node --import tsx scripts/check_finder.ts"
   },
   "dependencies": {
+    "@deck.gl/core": "^9.4.3",
+    "@deck.gl/layers": "^9.4.3",
     "@tanstack/react-query": "^5.56.2",
     "@types/d3-geo": "^3.1.0",
     "@types/d3-selection": "^3.0.11",

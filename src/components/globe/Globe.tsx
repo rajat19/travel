@@ -1,234 +1,201 @@
-import React, { useEffect, useMemo, useRef } from 'react';
-import { geoEqualEarth, geoGraticule10, geoOrthographic, geoPath, GeoContext } from 'd3-geo';
-import { select } from 'd3-selection';
-import { zoom, zoomIdentity, ZoomBehavior } from 'd3-zoom';
-import 'd3-transition';
+import React, { useEffect, useRef, useState } from 'react';
+import { Deck, LinearInterpolator, _GlobeView as GlobeView, type GlobeViewState } from '@deck.gl/core';
+import { GeoJsonLayer, PathLayer, SolidPolygonLayer } from '@deck.gl/layers';
+import { geoEqualEarth, geoGraticule10, geoPath } from 'd3-geo';
 import { Maximize2, Minus, Plus } from 'lucide-react';
 import type { Feature } from 'geojson';
-import type { WorldMapSVG } from '../WorldMapSVG';
-import { angle, css, facing, lerp, night, Piece, pieces, rgba, subsolar, unit } from './maths';
+import { WorldMapSVG } from '../WorldMapSVG';
+import { forGlobe, nightRing, rgba, subsolar } from './maths';
 
 type Props = React.ComponentProps<typeof WorldMapSVG>;
-type LonLat = [number, number];
+type RGBA = [number, number, number, number];
 
-const SPHERE = { type: 'Sphere' } as const;
-const GRATICULE = geoGraticule10();
-const HOME: LonLat = [-45, -20]; // d3 rotation that centres 45°E 20°N, near where the 2D map centres
+const HOME = { longitude: 45, latitude: 20 }; // near where the 2D map centres
 const TWEEN = 1200; // ms, the same 1.2 s the page palette takes between months
 const SPIN = 0.004; // auto-rotate, degrees per ms: a turn every 90 s
+const SPHERE = [[[-180, 90], [0, 90], [180, 90], [180, -90], [0, -90], [-180, -90]]];
+const GRATICULE = geoGraticule10().coordinates;
+const FLY = new LinearInterpolator(['longitude', 'latitude', 'zoom']);
 const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ease = (t: number) => (t >= 1 ? 1 : 0.5 - Math.cos(Math.PI * t) / 2);
-const clampLat = (v: number) => Math.max(-90, Math.min(90, v));
 const wrap = (d: number) => ((((d + 180) % 360) + 360) % 360) - 180; // the short way round
-
-// Where the globe sits: clear of the command bar and legend, and of the drawer (right) or sheet (bottom) once a country is open.
-const layout = (w: number, h: number, open: boolean) => {
-  const mobile = w < 720;
-  const top = mobile ? 70 : 84, bottom = mobile ? 150 : 24;
-  const r = (Math.min(w - 32, h - top - bottom) / 2) * 0.92;
-  if (!open) return { x: w / 2, y: (top + h - bottom) / 2, r };
-  return mobile ? { x: w / 2, y: h * 0.22, r: Math.min(r, h * 0.18) } : { x: (w - 420) / 2, y: h / 2, r: Math.min(r, ((w - 420) / 2) * 0.9) };
+// GlobeViewport scales by 1/cos(latitude) to match Web Mercator (and its controller compensates while panning), so a zoom that
+// keeps the disc one size adds log2(cos latitude), with deck's own cap at the poles.
+const atLat = (lat: number) => Math.log2(Math.cos(Math.min(85.051129, Math.abs(lat)) * (Math.PI / 180)));
+const LIFT = 3e4; // m: the night and the sun line float 30 km up, or they z-fight with the countries' triangles
+const colour = (c: string, alpha = 1): RGBA => { const [r, g, b, a] = rgba(c); return [r, g, b, Math.round(a * alpha * 255)]; };
+// Theme colours can compute to oklab() or color(srgb …) (the month accent is a color-mix), so the browser paints each into one
+// pixel and the globe reads back its sRGB bytes.
+const probe = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+const cssColour = (c: string, alpha = 1): RGBA => {
+  probe.clearRect(0, 0, 1, 1); probe.fillStyle = c; probe.fillRect(0, 0, 1, 1);
+  const [r, g, b, a] = probe.getImageData(0, 0, 1, 1).data;
+  return [r, g, b, Math.round(a * alpha)];
 };
 
-// Area and centre the way the 2D map flies to a country. d3-geo is one module, so its spherical geoArea and
-// geoCentroid would land in the main chunk; the 2D map's projection already ships there.
+// The view box the globe is centred in, clear of the command bar and legend, and of the drawer (right) or sheet (bottom) once a
+// country is open; and the zoom that makes its disc fill that box. GlobeView's camera sits `altitude` (1.5) view heights in
+// front of the globe, so a radius R in pixels shows as r = AR/√(A² + 2AR), and R = (r² + r√(r² + A²))/A. Its circumference is
+// 512 px at zoom 0.
+const layout = (w: number, h: number, open: boolean) => {
+  const mobile = w < 720, top = mobile ? 70 : 84, bottom = mobile ? 150 : 24;
+  const box = !open ? { x: 0, y: top, width: w, height: h - top - bottom }
+    : mobile ? { x: 0, y: 0, width: w, height: h * 0.44 } : { x: 0, y: 0, width: w - 420, height: h };
+  const r = (Math.min(box.width - 32, box.height) / 2) * 0.92, A = 1.5 * box.height, R = (r * r + r * Math.hypot(r, A)) / A;
+  return { box, zoom: Math.log2((2 * Math.PI * R) / 512) };
+};
+
+// The centre the 2D map flies to, from its Equal Earth projection (already in the main chunk).
 const flat = geoPath(geoEqualEarth());
 const focusOf = (f: Feature) => geoEqualEarth().invert!(flat.centroid(f))!;
 
-/** Canvas globe (#8): the same props as the 2D map, drawn with d3-geo's orthographic projection. */
-export default function Globe({ places, fills, dimmed, selected, sunLat, onSelect, onHover, tipRef }: Props) {
-  const wrapRef = useRef<HTMLDivElement>(null);
+/** WebGL globe (#8) with deck.gl's GlobeView: the same props as the 2D map, and the 2D map again if WebGL fails. */
+export default function Globe(props: Props) {
+  const { places, fills, dimmed, selected, sunLat } = props;
+  const [failed, setFailed] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const zoomRef = useRef<ZoomBehavior<HTMLCanvasElement, unknown>>();
-  const projection = useMemo(() => geoOrthographic().clipAngle(90).precision(0), []); // dense data: no resampling needed
-  // Everything the frame loop reads. Props land here through effects, so they never restart the loop.
+  const latest = useRef(props);
+  useEffect(() => { latest.current = props; });
+  // Everything the frame loop and deck's callbacks read. Props land here through effects, so they never rebuild deck.
   const s = useRef({
-    w: 0, h: 0, at: { x: 0, y: 0, r: 0 }, want: { x: 0, y: 0, r: 0 }, k: 1, tx: 0, ty: 0,
-    rot: HOME, goal: null as LonLat | null, vel: [0, 0], moved: 0, dragging: false, spin: !reduceMotion(),
-    pieces: [] as Piece[][], paths: [] as Path2D[], from: [] as number[][], to: [] as number[][], c0: 0,
-    dec: [sunLat, sunLat], d0: 0, dimmed: null as boolean[] | null, sel: [] as number[], hover: -1, dirty: true, projected: '',
+    deck: null as Deck<GlobeView> | null, w: 0, h: 0, layout: layout(1, 1, false), view: { ...HOME, zoom: 0 } as GlobeViewState, offset: 0, // the user's zoom on top of the layout's
+    spin: !reduceMotion(), features: [] as Feature[], colours: [] as RGBA[], version: 0, sel: [] as Feature[],
+    dec: [sunLat, sunLat], d0: 0, theme: {} as Record<string, RGBA>, themed: '', render: () => {},
   }).current;
 
-  useEffect(() => { s.pieces = places.map((p) => pieces(p.feature)); s.projected = ''; s.dirty = true; }, [places, s]);
-  useEffect(() => { s.dimmed = dimmed; s.dirty = true; }, [dimmed, s]);
-  // Colours and the sun glide from what's on screen to the new month (or layer).
+  useEffect(() => { s.features = places.map((p) => forGlobe(p.feature)); s.render(); }, [places, s]);
+  // Colour changes animate on the GPU (the layer's `transitions`); here they only become RGBA bytes.
   useEffect(() => {
-    const to = fills.map(rgba), t = ease((performance.now() - s.c0) / TWEEN);
-    s.from = s.to.length === to.length && !reduceMotion() ? s.to.map((c, i) => lerp(s.from[i], c, t)) : to;
-    s.to = to; s.c0 = performance.now(); s.dirty = true;
-  }, [fills, s]);
+    s.colours = fills.map((f, i) => colour(f, dimmed?.[i] ? 0.12 : 1)); s.version++; s.render();
+  }, [fills, dimmed, s]);
   useEffect(() => {
     const now = performance.now(), [a, b] = s.dec;
-    s.dec = [reduceMotion() ? sunLat : a + (b - a) * ease((now - s.d0) / TWEEN), sunLat]; s.d0 = now; s.dirty = true;
+    s.dec = [reduceMotion() ? sunLat : a + (b - a) * ease((now - s.d0) / TWEEN), sunLat]; s.d0 = now;
   }, [sunLat, s]);
   // Opening a country turns it to the front and moves the globe clear of the drawer.
   useEffect(() => {
-    s.sel = places.flatMap((p, i) => (p.key === selected ? [i] : [])).sort((a, b) => flat.area(places[b].feature) - flat.area(places[a].feature));
-    s.want = layout(s.w, s.h, s.sel.length > 0);
-    if (s.sel.length) {
-      const [lon, lat] = focusOf(places[s.sel[0]].feature);
-      s.goal = [s.rot[0] + wrap(-lon - s.rot[0]), -lat];
-      s.spin = false; s.vel = [0, 0];
+    const idx = places.flatMap((p, i) => (p.key === selected ? [i] : [])).sort((a, b) => flat.area(places[b].feature) - flat.area(places[a].feature));
+    s.sel = idx.map((i) => s.features[i] ?? forGlobe(places[i].feature));
+    if (idx.length) {
+      const [lon, lat] = focusOf(places[idx[0]].feature);
+      s.spin = false;
+      s.view = { ...s.view, longitude: s.view.longitude + wrap(lon - s.view.longitude), latitude: lat, transitionDuration: reduceMotion() ? 0 : 900, transitionInterpolator: FLY };
     }
-    s.dirty = true;
+    if (s.w) { s.layout = layout(s.w, s.h, idx.length > 0); s.view = { ...s.view, zoom: s.layout.zoom + s.offset + atLat(s.view.latitude) }; } // else the first resize lays out
+    s.render();
   }, [places, selected, s]);
 
   useEffect(() => {
-    const canvas = canvasRef.current!;
-    const ro = new ResizeObserver(([e]) => {
-      const { width: w, height: h } = e.contentRect, dpr = Math.min(2, devicePixelRatio || 1);
-      canvas.width = w * dpr; canvas.height = h * dpr;
-      const first = !s.w;
-      s.w = w; s.h = h; s.want = layout(w, h, s.sel.length > 0);
-      if (first) s.at = s.want;
-      s.dirty = true;
+    const canvas = canvasRef.current!, root = document.documentElement;
+    const deck = new Deck<GlobeView>({
+      canvas, width: '100%', height: '100%', useDevicePixels: Math.min(2, devicePixelRatio || 1),
+      onViewStateChange: ({ viewState, interactionState }) => {
+        if (interactionState.isDragging || interactionState.isZooming || interactionState.isPanning) s.spin = false;
+        if (interactionState.isZooming) s.offset = viewState.zoom - s.layout.zoom - atLat(viewState.latitude);
+        s.view = viewState;
+        s.render();
+      },
+      onHover: (info, e) => {
+        if ((e.srcEvent as PointerEvent | undefined)?.pointerType === 'touch') return;
+        const i = info.layer?.id === 'countries' ? info.index : -1;
+        const { tipRef, onHover } = latest.current;
+        if (tipRef.current) tipRef.current.style.transform = `translate(${info.x + 14}px, ${info.y + 14}px)`;
+        onHover(i < 0 ? null : i);
+      },
+      onClick: (info, e) => {
+        const i = info.layer?.id === 'countries' ? info.index : -1;
+        const { places: p, selected: c, onSelect } = latest.current;
+        // A double-click's second tap would close the drawer the first one opened.
+        if (i >= 0 && (e.tapCount ?? 1) < 2) onSelect(p[i].key === c ? '' : p[i].key);
+      },
+      getCursor: ({ isDragging, isHovering }) => (isDragging ? 'grabbing' : isHovering ? 'pointer' : 'grab'),
+      onError: (error, layer) => {
+        if (layer) return; // a layer's own error leaves the rest drawing
+        console.error('Globe: WebGL failed, showing the 2D map', error);
+        deck.finalize(); s.deck = null; setFailed(true);
+      },
     });
-    ro.observe(wrapRef.current!);
-    return () => ro.disconnect();
-  }, [s]);
+    s.deck = deck;
 
-  useEffect(() => {
-    const canvas = canvasRef.current!, ctx = canvas.getContext('2d')!, path = geoPath(projection, ctx), root = document.documentElement;
-    // d3-zoom gives wheel, pinch and drag on mouse and touch. A drag turns the globe; a wheel, pinch or button only scales it.
-    const z = zoom<HTMLCanvasElement, unknown>().scaleExtent([0.6, 8])
-      .on('start', (e) => { if (e.sourceEvent) { s.dragging = true; s.spin = false; s.goal = null; s.vel = [0, 0]; } })
-      .on('zoom', (e) => {
-        const { x, y, k } = e.transform;
-        if (e.sourceEvent && k === s.k) {
-          const deg = 180 / Math.PI / (s.at.r * k), now = performance.now(), dt = Math.max(8, now - s.moved);
-          const d: LonLat = [(x - s.tx) * deg, (s.ty - y) * deg];
-          s.rot = [s.rot[0] + d[0], clampLat(s.rot[1] + d[1])];
-          s.vel = [d[0] / dt, d[1] / dt]; s.moved = now;
-        }
-        s.k = k; s.tx = x; s.ty = y; s.dirty = true;
-      })
-      .on('end', () => { s.dragging = false; if (reduceMotion() || performance.now() - s.moved > 80) s.vel = [0, 0]; });
-    zoomRef.current = z;
-    select(canvas).call(z);
-
-    // Reading styles forces a style recalc, so the theme's colours are read a few times a second, not every frame.
-    let look: Record<string, string> = {}, looked = -Infinity;
-    const draw = (now: number) => {
-      if (now - looked > 250) {
-        const style = getComputedStyle(root);
-        look = Object.fromEntries(['--s-ink', '--s-accent', '--sphere', '--sphere-line', '--country-line'].map((k) => [k, style.getPropertyValue(k).trim()]));
-        look.font = `600 11px ${style.fontFamily}`;
-        looked = now;
-      }
-      const v = (k: string) => look[k], dark = root.classList.contains('dark'), ink = v('--s-ink'), accent = v('--s-accent');
-      const { x, y } = s.at, r = s.at.r * s.k, tc = ease((now - s.c0) / TWEEN);
+    s.render = () => {
+      if (!s.deck || !s.w) return;
+      const now = performance.now(), t = s.theme, still = reduceMotion();
       const dec = s.dec[0] + (s.dec[1] - s.dec[0]) * ease((now - s.d0) / TWEEN);
-      projection.translate([x, y]).scale(r).rotate(s.rot);
-      ctx.setTransform(canvas.width / (s.w || 1), 0, 0, canvas.height / (s.h || 1), 0, 0);
-      ctx.clearRect(0, 0, s.w, s.h);
-      if (dark) {
-        const g = ctx.createRadialGradient(x, y, r * 0.98, x, y, r * 1.12);
-        g.addColorStop(0, 'rgba(58,140,255,.4)'); g.addColorStop(1, 'rgba(58,140,255,0)');
-        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 1.12, 0, 2 * Math.PI); ctx.fill();
-      }
-      ctx.beginPath(); path(SPHERE); ctx.fillStyle = v('--sphere'); ctx.fill();
-      ctx.beginPath(); path(GRATICULE); ctx.globalAlpha = dark ? 0.2 : 0.7; ctx.strokeStyle = v('--sphere-line'); ctx.lineWidth = 0.5; ctx.stroke();
-      ctx.lineWidth = 0.6; ctx.strokeStyle = v('--country-line');
-      // Projecting is most of a frame's cost, so the paths are rebuilt only when the globe moves: a still globe playing the
-      // year only refills. Polygons wholly behind the globe are skipped, and so are islands of a pixel or two until zoomed in.
-      // The paths are kept for picking too: a click tests the shapes exactly as drawn.
-      const key = `${s.rot}|${x}|${y}|${r}`;
-      if (key !== s.projected) {
-        const view = unit([-s.rot[0], -s.rot[1]]), specks = r > 600;
-        s.paths = s.pieces.map((polys) => {
-          const p = new Path2D(), coordinates = polys.filter((q) => (specks || !q.speck) && facing(q, view)).map((q) => q.coordinates);
-          if (coordinates.length) path.context(p as Path2D & GeoContext)({ type: 'MultiPolygon', coordinates }); // d3 only calls moveTo, lineTo, closePath and arc
-          return p;
-        });
-        path.context(ctx);
-        s.projected = key;
-      }
-      s.paths.forEach((p, i) => {
-        ctx.globalAlpha = s.dimmed?.[i] ? 0.12 : 1;
-        ctx.fillStyle = css(lerp(s.from[i], s.to[i], tc)); ctx.fill(p); ctx.stroke(p);
+      s.deck.setProps({
+        views: new GlobeView({ id: 'globe', ...s.layout.box, controller: { inertia: still ? false : 300, keyboard: false } }),
+        viewState: s.view,
+        layers: [
+          new SolidPolygonLayer({ id: 'sphere', data: SPHERE, getPolygon: (d) => d, getFillColor: t.sphere }),
+          // The tessellated countries sit a hair inside the sphere, so the graticule doesn't write depth or it would show through them.
+          new PathLayer({ id: 'graticule', data: GRATICULE, getPath: (d) => d, getColor: t.grid, widthUnits: 'pixels', getWidth: 0.5, parameters: { depthWriteEnabled: false } }),
+          new GeoJsonLayer({
+            id: 'countries', data: s.features, pickable: true, autoHighlight: true, highlightColor: [255, 255, 255, 70],
+            getFillColor: (_, { index }) => s.colours[index] ?? t.sphere, getLineColor: t.line, lineWidthUnits: 'pixels', getLineWidth: 0.6,
+            updateTriggers: { getFillColor: s.version, getLineColor: s.themed },
+            transitions: { getFillColor: still ? 0 : { duration: TWEEN, easing: ease } },
+          }),
+          new SolidPolygonLayer({ id: 'night', data: [nightRing(subsolar(dec, s.view.longitude)).map(([x, y]) => [x, y, LIFT])], getPolygon: (d) => d, getFillColor: t.night }),
+          new PathLayer({ id: 'sun', data: [Array.from({ length: 361 }, (_, i) => [i - 180, dec, LIFT])], getPath: (d) => d, getColor: t.accent, widthUnits: 'pixels', getWidth: 1.6 }),
+          new GeoJsonLayer({ id: 'selected', data: s.sel, filled: false, getLineColor: t.ink, lineWidthUnits: 'pixels', getLineWidth: 2.4 }),
+        ],
       });
-      ctx.globalAlpha = 1;
-      // Night in two steps, the sun 0° and 6° (the end of civil twilight) below the horizon, so dusk has a soft edge.
-      const sun = subsolar(dec, -s.rot[0]);
-      ctx.fillStyle = dark ? 'rgba(0,2,10,.4)' : 'rgba(20,30,60,.16)';
-      for (const deeper of [0, 6]) { ctx.beginPath(); path(night(sun, deeper)); ctx.fill(); }
-      // Sun overhead, as on the 2D map.
-      ctx.beginPath(); path({ type: 'LineString', coordinates: Array.from({ length: 121 }, (_, i) => [-180 + i * 3, dec]) });
-      ctx.setLineDash([2, 5]); ctx.lineCap = 'round'; ctx.strokeStyle = accent; ctx.lineWidth = 1.6; ctx.stroke(); ctx.setLineDash([]);
-      const label: LonLat = [-s.rot[0] - 35, dec];
-      if (angle(label, [-s.rot[0], -s.rot[1]]) < 75) {
-        const [lx, ly] = projection(label)!;
-        ctx.font = look.font; ctx.fillStyle = accent;
-        ctx.fillText(`☀ Sun overhead · ${Math.abs(dec).toFixed(0)}°${dec >= 0 ? 'N' : 'S'}`, lx, ly - 6);
-      }
-      ctx.lineWidth = 2.4; ctx.strokeStyle = dark ? '#fff' : ink;
-      for (const i of s.sel) ctx.stroke(s.paths[i]);
-      if (s.paths[s.hover]) { ctx.lineWidth = 1.4; ctx.strokeStyle = ink; ctx.stroke(s.paths[s.hover]); }
-      ctx.beginPath(); path(SPHERE); ctx.lineWidth = 1.2; ctx.strokeStyle = v('--sphere-line'); ctx.stroke();
     };
 
-    // One loop eases everything (inertia, fly-to, layout, spin, tweens) and draws only when something moved.
-    let raf = 0, last = performance.now();
+    // The loop turns the globe, moves the sun between months and picks up theme changes; deck draws when its props change.
+    let raf = 0, last = performance.now(), looked = -Infinity;
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
-      if (!s.w) return; // no size yet: the layout would be for a 0×0 canvas
-      const dt = Math.min(64, now - last), f = reduceMotion() ? 1 : 1 - Math.exp(-dt / 150);
+      const dt = Math.min(64, now - last);
       last = now;
-      const toward = (a: number, b: number) => (Math.abs(b - a) < 0.02 ? b : a + (b - a) * f);
-      let busy = now - s.c0 < TWEEN || now - s.d0 < TWEEN;
-      if (!s.dragging) {
-        if (Math.abs(s.vel[0]) + Math.abs(s.vel[1]) > 0.002) {
-          s.rot = [s.rot[0] + s.vel[0] * dt, clampLat(s.rot[1] + s.vel[1] * dt)];
-          s.vel = s.vel.map((v) => v * 0.995 ** dt); busy = true;
-        } else if (s.goal) {
-          s.rot = [toward(s.rot[0], s.goal[0]), toward(s.rot[1], s.goal[1])];
-          if (s.rot[0] === s.goal[0] && s.rot[1] === s.goal[1]) s.goal = null;
-          busy = true;
-        } else if (s.spin) { s.rot = [s.rot[0] + SPIN * dt, s.rot[1]]; busy = true; }
+      let dirty = now - s.d0 < TWEEN;
+      if (now - looked > 250) { // reading styles forces a style recalc, so only a few times a second
+        looked = now;
+        const style = getComputedStyle(root), v = (k: string) => style.getPropertyValue(k).trim(), dark = root.classList.contains('dark');
+        const key = ['--sphere', '--sphere-line', '--country-line', '--s-ink', '--s-accent'].map(v).join('|') + dark;
+        if (key !== s.themed) {
+          s.themed = key;
+          s.theme = {
+            sphere: cssColour(v('--sphere')), grid: cssColour(v('--sphere-line'), dark ? 0.2 : 0.7), line: cssColour(v('--country-line')),
+            ink: dark ? [255, 255, 255, 255] : cssColour(v('--s-ink')), accent: cssColour(v('--s-accent')), night: dark ? [0, 2, 10, 150] : [20, 30, 60, 72],
+          };
+          dirty = true;
+        }
       }
-      const at = { x: toward(s.at.x, s.want.x), y: toward(s.at.y, s.want.y), r: toward(s.at.r, s.want.r) };
-      if (at.x !== s.at.x || at.y !== s.at.y || at.r !== s.at.r) { s.at = at; busy = true; }
-      if (!busy && !s.dirty) return;
-      s.dirty = false;
-      draw(now);
+      if (s.spin && !reduceMotion()) { s.view = { ...s.view, longitude: s.view.longitude - SPIN * dt, transitionDuration: 0 }; dirty = true; }
+      if (dirty) s.render();
     };
     raf = requestAnimationFrame(frame);
-    return () => { cancelAnimationFrame(raf); select(canvas).interrupt().on('.zoom', null); };
-  }, [projection, s]);
 
-  const pick = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    const c = e.currentTarget, b = c.getBoundingClientRect(), ctx = c.getContext('2d')!;
-    const x = ((e.clientX - b.left) * c.width) / b.width, y = ((e.clientY - b.top) * c.height) / b.height; // device pixels
-    return s.paths.findIndex((p) => ctx.isPointInPath(p, x, y));
+    const ro = new ResizeObserver(([e]) => {
+      s.w = e.contentRect.width; s.h = e.contentRect.height;
+      s.layout = layout(s.w, s.h, s.sel.length > 0);
+      s.view = { ...s.view, zoom: s.layout.zoom + s.offset + atLat(s.view.latitude) };
+      s.render();
+    });
+    ro.observe(canvas);
+    return () => { cancelAnimationFrame(raf); ro.disconnect(); s.deck?.finalize(); s.deck = null; };
+  }, [s]);
+
+  const zoomBy = (k: number) => {
+    s.offset += Math.log2(k);
+    s.view = { ...s.view, zoom: s.layout.zoom + s.offset + atLat(s.view.latitude), transitionDuration: reduceMotion() ? 0 : 300, transitionInterpolator: FLY };
+    s.render();
   };
-  const zoomBy = (k: number) => select(canvasRef.current!).transition().duration(reduceMotion() ? 0 : 300).call(zoomRef.current!.scaleBy, k);
   const reset = () => {
-    s.goal = [s.rot[0] + wrap(HOME[0] - s.rot[0]), HOME[1]];
-    select(canvasRef.current!).transition().duration(reduceMotion() ? 0 : 300).call(zoomRef.current!.transform, zoomIdentity);
+    s.offset = 0;
+    s.view = { ...HOME, longitude: s.view.longitude + wrap(HOME.longitude - s.view.longitude), zoom: s.layout.zoom + atLat(HOME.latitude), transitionDuration: reduceMotion() ? 0 : 600, transitionInterpolator: FLY };
+    s.render();
   };
 
+  if (failed) return <WorldMapSVG {...props} />;
   return (
-    <div ref={wrapRef} className="map-wrap">
+    <div className="map-wrap">
       <canvas
         ref={canvasRef}
         className="map-svg"
         role="img"
         aria-label="Globe: drag to turn it, scroll or pinch to zoom, click a country to open it. The 2D map works with a keyboard."
-        onPointerMove={(e) => {
-          if (e.pointerType !== 'mouse' || e.buttons) return;
-          if (tipRef.current) tipRef.current.style.transform = `translate(${e.clientX + 14}px, ${e.clientY + 14}px)`;
-          const i = pick(e);
-          if (i === s.hover) return;
-          s.hover = i; s.dirty = true;
-          e.currentTarget.style.cursor = i < 0 ? '' : 'pointer';
-          onHover(i < 0 ? null : i);
-        }}
-        onPointerLeave={() => { s.hover = -1; s.dirty = true; onHover(null); }}
-        onClick={(e) => {
-          const i = pick(e);
-          // e.detail counts clicks: a double-click's second click would close the drawer the first one opened.
-          if (i >= 0 && e.detail < 2) onSelect(places[i].key === selected ? '' : places[i].key);
-        }}
+        onPointerLeave={() => latest.current.onHover(null)}
       />
       <div className="zoomctl" role="group" aria-label="Zoom">
         <button type="button" className="glass" onClick={() => zoomBy(1.6)} aria-label="Zoom in"><Plus size={16} /></button>

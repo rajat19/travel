@@ -1,21 +1,26 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { geoArea, geoContains } from 'd3-geo';
+import { geoArea } from 'd3-geo';
 import { feature } from 'topojson-client';
 import type { Feature, Polygon } from 'geojson';
 import world from 'world-atlas/countries-50m.json' with { type: 'json' };
 import { daylightHours } from '../src/components/country/daylight';
 import { sunLat } from '../src/components/map/theme';
-import { angle, css, facing, isDay, lerp, night, pieces, rgba, subsolar, unit } from '../src/components/globe/maths';
+import { angle, forGlobe, isDay, nightRing, rgba, subsolar } from '../src/components/globe/maths';
 
 test("the globe's terminator follows the month's declination", () => {
   const june = subsolar(sunLat(6), 0), december = subsolar(sunLat(12), 0);
   assert.ok(Math.abs(june[1] - 23.3) < 0.3 && Math.abs(december[1] + 23.3) < 0.3, `${june} ${december}`);
   assert.ok(isDay([0, 89], june) && !isDay([0, -89], june)); // June: midnight sun in the Arctic, polar night in the Antarctic
   assert.ok(!isDay([0, 89], december) && isDay([0, -89], december));
-  // The drawn night circle agrees with isDay, away from the terminator itself.
-  for (const p of [june, [june[0] + 60, 0], [june[0] + 120, 0], [june[0] + 180, -june[1]], [june[0] - 100, -40]] as [number, number][]) {
-    assert.equal(geoContains(night(june), p), !isDay(p, june), `${p}`);
+  // The drawn night polygon: its edge is 90° from the sun, it is dark on its pole's side and lit on the other, in every month.
+  for (let m = 1; m <= 12; m++) {
+    const sun = subsolar(sunLat(m), 30), ring = nightRing(sun), dark = ring.at(-1)![1];
+    for (const [lon, lat] of ring.slice(0, 361).filter((_, i) => i % 15 === 0)) {
+      assert.ok(Math.abs(angle([lon, lat], sun) - 90) < 0.01, `month ${m}: [${lon}, ${lat}] is not on the terminator`);
+      const step = Math.sign(dark); // a degree towards the dark pole, then away from it
+      if (Math.abs(lat) < 88) assert.ok(!isDay([lon, lat + step], sun) && isDay([lon, lat - step], sun), `month ${m}: wrong side at ${lon}°`);
+    }
   }
   // The lit share of a latitude is the day length: the sunrise equation's, less its ~0.833° of refraction and solar disc.
   const lit = (lat: number, m: number) => Array.from({ length: 360 }, (_, lon) => isDay([lon - 180, lat], subsolar(sunLat(m), 0))).filter(Boolean).length / 15;
@@ -25,24 +30,20 @@ test("the globe's terminator follows the month's declination", () => {
   }
 });
 
-test('globe colours tween between the forms colourOf returns', () => {
+test('the globe reads the colour forms colourOf and the theme return', () => {
   assert.deepEqual(rgba('#2166ac'), [33, 102, 172, 1]);
-  assert.deepEqual(rgba('rgb(10,20,30)'), [10, 20, 30, 1]);
-  assert.deepEqual(rgba('rgba(255,255,255,0.55)'), [255, 255, 255, 0.55]);
-  assert.equal(css(lerp(rgba('#000000'), rgba('rgba(255,255,255,0.5)'), 0.5)), 'rgba(128,128,128,0.75)');
+  assert.deepEqual(rgba('rgb(10, 20, 30)'), [10, 20, 30, 1]);
+  assert.deepEqual(rgba('rgba(255, 255, 255, .28)'), [255, 255, 255, 0.28]);
 });
 
-test('thinning the atlas never turns a shape inside out, and culling never hides a polygon you could see', () => {
+test("the globe's shapes never turn inside out or jump across the antimeridian", () => {
   const atlas = world as unknown as Parameters<typeof feature>[0];
   const { features } = feature(atlas, (atlas.objects as Record<string, Parameters<typeof feature>[1]>).countries) as { features: Feature[] };
-  const views: [number, number][] = [[45, 20], [-100, 40], [170, -15], [0, 90], [20, -60]];
   for (const f of features) {
-    for (const q of pieces(f)) {
-      assert.ok(geoArea({ type: 'Polygon', coordinates: q.coordinates } as Polygon) < 2 * Math.PI, `${f.properties?.name} would cover the globe`);
-      for (const v of views) {
-        const seen = q.coordinates[0].some((p) => angle(p as [number, number], v) < 90);
-        assert.ok(!seen || facing(q, unit(v)), `${f.properties?.name} culled from over ${v}`);
-      }
+    const g = forGlobe(f).geometry;
+    for (const coordinates of g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : []) {
+      assert.ok(geoArea({ type: 'Polygon', coordinates } as Polygon) < 2 * Math.PI, `${f.properties?.name} would cover the globe`);
+      for (const r of coordinates) assert.ok(r.every((p, i) => !i || Math.abs(p[0] - r[i - 1][0]) < 180), `${f.properties?.name} jumps across 180°`);
     }
   }
 });
