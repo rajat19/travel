@@ -1,0 +1,30 @@
+/* Passport autocomplete (#49). Each caller's width lives next to its old select rule (index.css, finder.css, passport.css). */
+.picker { display: inline-flex; align-items: center; gap: 4px; width: 170px; max-width: 100%; padding: 0 3px 0 8px; border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--s-ink) 12%, transparent); background: color-mix(in srgb, var(--panel) 80%, transparent); }
+.picker:has(input:focus-visible) { outline: 2px solid var(--s-accent); outline-offset: 2px; }
+/* width 0: the input fills the box but, like the old select, never widens it (the phone bar wrapped without this). */
+.picker input { flex: 1; width: 0; min-width: 0; padding: 6px 0; border: 0; background: none; color: inherit; font: inherit; text-overflow: ellipsis; }
+.picker input:focus { outline: none; }
+.picker input::placeholder { color: inherit; opacity: .65; }
+.picker-flag { display: grid; place-items: center; min-width: 16px; line-height: 1; }
+.picker-flag svg { opacity: .6; }
+.picker-clear { display: grid; place-items: center; flex: none; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 7px; background: none; color: inherit; opacity: .6; }
+.picker-clear:hover, .picker-clear:focus-visible { opacity: 1; background: color-mix(in srgb, var(--s-ink) 8%, transparent); }
+
+/* The list: fixed on <body>, placed by PassportPicker. */
+.picker-pop { position: fixed; z-index: 40; overflow: auto; padding: 4px; border-radius: 14px; font-size: 14px; color: var(--s-ink);
+  background: color-mix(in srgb, var(--s-a) 94%, transparent); border: 1px solid var(--panel-border); box-shadow: var(--panel-shadow);
+  backdrop-filter: blur(16px) saturate(150%); -webkit-backdrop-filter: blur(16px) saturate(150%); }
+.picker-pop ul { list-style: none; margin: 0; padding: 0; }
+.picker-pop li { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; cursor: pointer; white-space: nowrap; }
+.picker-pop li i { font-style: normal; font-size: 18px; line-height: 1; }
+.picker-pop li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.picker-pop li small { margin-left: auto; padding-left: 8px; font-size: 11px; opacity: .65; }
+/* The active option is the keyboard focus (focus stays in the input), so it gets the focus ring. */
+.picker-pop li[aria-selected=true] { background: color-mix(in srgb, var(--s-ink) 9%, transparent); outline: 2px solid var(--s-accent); outline-offset: -2px; }
+.picker-hint { margin: 4px 10px 6px; font-size: 12px; opacity: .75; }
+
+@media (max-width: 720px) {
+  .picker, .picker-pop { font-size: 16px; } /* iOS zooms into smaller inputs */
+  .picker-pop li { padding: 10px; }
+}

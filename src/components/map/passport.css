@@ -11,8 +11,8 @@
 .pp-both { margin: 6px 0 0; }
 .pp-both b, .pp > summary b { color: var(--s-accent); }
 .legend .pp-compare { margin-top: 8px; }
-.legend .pp-compare span { display: inline; white-space: nowrap; }
-.legend .pp-compare select { flex: 1; min-width: 0; max-width: none; }
+.legend .pp-compare > span:not(.picker) { display: inline; white-space: nowrap; }
+.legend .pp-compare .picker { flex: 1; min-width: 0; width: auto; }
 .pp-sub { margin-top: 8px; }
 .pp-sub > summary { font-weight: 500; }
 .pp-issuers { flex-wrap: wrap; margin-top: 6px; }
@@ -27,5 +27,4 @@
 @media (max-width: 720px) {
   .legend:has(.pp) { max-height: 55vh; }
   .rank-chip small { display: none; }
-  .legend .pp-compare select { font-size: 16px; } /* iOS zooms into smaller inputs */
 }
