@@ -12,6 +12,8 @@ interface Props {
   onPassport: (iso3: string) => void;
   dark: boolean;
   onToggleDark: () => void;
+  finderOpen: boolean;
+  onFinder: () => void;
   children?: React.ReactNode; // shown right after the passport picker (the passport's rank)
 }
 
@@ -24,7 +26,7 @@ export const PassportSelect: React.FC<{ id: string; passport: string; passports:
 );
 
 /** The one floating command bar: Layer · Passport (the month lives on the year dial). */
-export const CommandBar: React.FC<Props> = ({ layer, onLayer, passport, passports, onPassport, dark, onToggleDark, children }) => (
+export const CommandBar: React.FC<Props> = ({ layer, onLayer, passport, passports, onPassport, dark, onToggleDark, finderOpen, onFinder, children }) => (
   <nav className="cmdbar glass" aria-label="Map controls">
     <span className="brand">Wanderer</span>
     <div className="seg" role="group" aria-label="Map layer">
@@ -37,8 +39,7 @@ export const CommandBar: React.FC<Props> = ({ layer, onLayer, passport, passport
       <PassportSelect id="passport" passport={passport} passports={passports} onPassport={onPassport} />
     </label>
     {children}
-    {/* Reserved for the where-to-go finder (epic #1). */}
-    <button type="button" className="finder" disabled aria-label="Where should I go? (coming soon)" title="Coming soon: tell us what you want, we find where and when">
+    <button type="button" className="finder" aria-pressed={finderOpen} onClick={onFinder} aria-label="Where should I go?" title="Tell us what you want, we find where and when (F)">
       ✦ <span>Where should I go?</span>
     </button>
     <button type="button" className="icon-btn" onClick={onToggleDark} aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}>

@@ -1,0 +1,55 @@
+/* Where-to-go finder (#5). Same slot as the country drawer: right panel on desktop, bottom sheet on phones.
+   The drawer (z 20) covers it while a country is open. */
+.finder-panel { position: fixed; z-index: 19; top: 84px; right: 16px; bottom: 16px; width: 380px; overflow: auto; border-radius: 24px;
+  transform: translateX(calc(100% + 32px)); visibility: hidden;
+  transition: transform .4s cubic-bezier(.2, .8, .2, 1), height .3s, visibility 0s linear .4s; }
+.finder-panel.open { transform: none; visibility: visible; transition-delay: 0s; }
+.f-body { padding: 18px 20px 24px; }
+.f-body header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.f-body h2 { margin: 0; font-family: theme('fontFamily.display'); font-weight: 500; font-size: 26px; line-height: 1.1; }
+.f-body section { margin-top: 14px; }
+.f-close { border: 0; background: none; padding: 4px; color: inherit; }
+.f-hint { margin: 6px 0 0; font-size: 12px; opacity: .8; }
+
+.f-months { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; }
+.f-months button, .f-unit button { padding: 5px 0; border: 1px solid color-mix(in srgb, var(--s-ink) 14%, transparent); border-radius: 8px;
+  background: none; color: inherit; font: inherit; font-size: 12px; }
+.f-unit button { padding: 1px 6px; font-size: 11px; }
+.f-months button[aria-pressed=true], .f-unit button[aria-pressed=true] { background: var(--s-ink); color: var(--s-a); border-color: transparent; }
+.dark .f-months button[aria-pressed=true], .dark .f-unit button[aria-pressed=true] { background: linear-gradient(180deg, #e9f3ff, #a9d2ff); color: #061024; }
+
+.f-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+.f-row { display: grid; gap: 2px; margin-top: 8px; font-size: 13px; align-content: start; }
+.f-row input[type=range] { width: 100%; margin: 0; accent-color: var(--s-accent); }
+.f-split { display: flex; justify-content: space-between; align-items: center; gap: 4px; white-space: nowrap; }
+.f-unit { display: inline-flex; gap: 2px; }
+.f-inline { grid-template-columns: 1fr auto; align-items: center; gap: 8px; }
+.f-body select { max-width: 100%; padding: 6px 8px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--s-ink) 12%, transparent);
+  background: color-mix(in srgb, var(--panel) 80%, transparent); color: inherit; font: inherit; }
+.f-row > select { width: 100%; }
+.f-row > span { white-space: nowrap; }
+.f-visa { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 8px 0 0; padding: 0; border: 0; font-size: 13px; }
+.f-visa legend { width: 100%; margin-bottom: 4px; padding: 0; }
+.f-visa label { display: inline-flex; align-items: center; gap: 6px; }
+.f-visa input { accent-color: var(--s-accent); }
+
+.f-list { list-style: none; margin: 0; padding: 0; }
+.f-list button { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; width: 100%; padding: 7px 6px; border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--s-ink) 8%, transparent); background: none; color: inherit; font: inherit; text-align: left; }
+.f-list button:hover { background: color-mix(in srgb, var(--s-ink) 6%, transparent); }
+.f-flag { font-size: 22px; line-height: 1; }
+.f-list b { display: block; font-weight: 600; }
+.f-list small { display: block; font-size: 12px; opacity: .8; }
+.f-list em { font-style: normal; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--s-accent); }
+.f-how { margin-top: 8px; font-size: 12px; }
+.f-how summary { cursor: pointer; opacity: .85; }
+.f-how p { margin: 6px 0 0; line-height: 1.45; }
+.f-twin { display: grid; gap: 6px; margin: 0; font-size: 13px; }
+.f-twin select { max-width: 150px; }
+
+@media (max-width: 720px) {
+  .finder-panel { top: auto; left: 0; right: 0; bottom: 0; width: auto; height: 60vh; border-radius: 24px 24px 0 0; transform: translateY(105%); }
+  .finder-panel.tall { height: 92vh; }
+  .f-body { padding-top: 4px; }
+  .f-body select { font-size: 16px; } /* iOS zooms into smaller inputs */
+}
