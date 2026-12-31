@@ -69,10 +69,17 @@ const Markers: React.FC<{ s: { deck: Deck<GlobeView> | null; onFrame: () => void
   );
 };
 
-/** WebGL globe (#8) with deck.gl's GlobeView: the 2D map's props (bar `overlay`: My map's scratch-off stays 2D), and the 2D map again if WebGL fails. */
+/**
+ * WebGL globe (#8) with deck.gl's GlobeView: the 2D map's props (bar `overlay`: My map's scratch-off stays 2D), and the 2D map
+ * again if WebGL fails. The renderer is a child, so on failure it unmounts and its loop, observer and deck all stop.
+ */
 export default function Globe(props: Props) {
-  const { places, fills, dimmed, selected, sunLat } = props;
   const [failed, setFailed] = useState(false);
+  return failed ? <WorldMapSVG {...props} /> : <DeckGlobe {...props} onFail={() => setFailed(true)} />;
+}
+
+function DeckGlobe(props: Props & { onFail: () => void }) {
+  const { places, fills, dimmed, selected, sunLat } = props;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const latest = useRef(props);
   useEffect(() => { latest.current = props; });
@@ -130,12 +137,15 @@ export default function Globe(props: Props) {
       },
       getCursor: ({ isDragging, isHovering }) => (isDragging ? 'grabbing' : isHovering ? 'pointer' : 'grab'),
       onError: (error, layer) => {
-        if (layer) return; // a layer's own error leaves the rest drawing
+        if (layer && !layer.id.startsWith('countries')) return; // a decorative layer's error leaves the rest drawing
         console.error('Globe: WebGL failed, showing the 2D map', error);
-        deck.finalize(); s.deck = null; setFailed(true);
+        latest.current.onFail();
       },
     });
     s.deck = deck;
+    // deck doesn't report a lost WebGL context (a GPU reset, too many contexts), so the 2D map takes over here too.
+    const lost = () => { console.error('Globe: WebGL context lost, showing the 2D map'); latest.current.onFail(); };
+    canvas.addEventListener('webglcontextlost', lost);
 
     s.render = () => {
       if (!s.deck || !s.w) return;
@@ -203,21 +213,23 @@ export default function Globe(props: Props) {
       s.render();
     });
     ro.observe(canvas);
-    return () => { cancelAnimationFrame(raf); ro.disconnect(); s.deck?.finalize(); s.deck = null; };
+    return () => { canvas.removeEventListener('webglcontextlost', lost); cancelAnimationFrame(raf); ro.disconnect(); s.deck?.finalize(); s.deck = null; };
   }, [s]);
 
+  // The buttons stop the spin, as a drag does: its per-frame view state would cancel their transitions.
   const zoomBy = (k: number) => {
+    s.spin = false;
     s.offset += Math.log2(k);
     s.view = { ...s.view, zoom: s.layout.zoom + s.offset + atLat(s.view.latitude), transitionDuration: reduceMotion() ? 0 : 300, transitionInterpolator: FLY };
     s.render();
   };
   const reset = () => {
+    s.spin = false;
     s.offset = 0;
     s.view = { ...HOME, longitude: s.view.longitude + wrap(HOME.longitude - s.view.longitude), zoom: s.layout.zoom + atLat(HOME.latitude), transitionDuration: reduceMotion() ? 0 : 600, transitionInterpolator: FLY };
     s.render();
   };
 
-  if (failed) return <WorldMapSVG {...props} />;
   return (
     <div className="map-wrap">
       <canvas
