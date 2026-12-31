@@ -208,6 +208,8 @@
     .brand { display: none; }
     .cmdbar { gap: 8px; padding-left: 10px; }
     .seg button { padding: 7px 8px; }
+    .cmdbar .passport span { display: none; } /* the select keeps its label for screen readers */
+    .cmdbar .passport select { max-width: 130px; }
   }
   /* Tablets and landscape phones: with the drawer open there is no room for the dial beside the legend. */
   @media (max-width: 1000px) {
