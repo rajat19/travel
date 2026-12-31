@@ -1,5 +1,6 @@
 // Personal travel map (#9): mark buttons, the scratch-off My map layer and its legend.
 import React, { memo, useEffect, useMemo, useState } from 'react';
+import type { geoPath } from 'd3-geo';
 import { Download } from 'lucide-react';
 import { loadRegistry, type CountryEntry } from '@/lib/data';
 import { CONTINENT_COUNT, Mark, formatPercent, markOf, travelStats } from '@/lib/travel';
@@ -21,28 +22,33 @@ export const MarkButtons: React.FC<{ iso3?: string; name: string }> = ({ iso3, n
   );
 };
 
-// A scribble over the unit square; drawn with a stroke this wide it covers the whole box by the time it ends.
+// A scribble over the unit square, about 10.86 long (travel.css dashes it by that). This wide, it covers the box by the time it ends.
 const SCRATCH = 'M-.1 0L1.1 .1L-.1 .25L1.1 .35L-.1 .5L1.1 .6L-.1 .75L1.1 .85L-.1 1L1.1 1.1';
 
 /**
- * Drawn inside the map's zoom group, over the countries. The countries take the foil and wishlist fills defined here;
- * each visited one is revealed on top through its own mask, so a new mark scratches off on its own and entering the layer scratches them all.
+ * Drawn inside the map's zoom group, over the countries, which take the foil and wishlist fills defined here.
+ * Each visited country is revealed by the scribble stretched over its bounding box and clipped to its shape. It animates when it mounts,
+ * so a new mark scratches off on its own and entering the layer scratches them all. (Not a mask: Chrome doesn't repaint animated mask content.)
  */
-export const MyMapLayer = memo(({ places, paths, dark }: { places: Place[]; paths: string[]; dark: boolean }) => {
+export const MyMapLayer = memo(({ places, path, dark }: { places: Place[]; path: ReturnType<typeof geoPath>; dark: boolean }) => {
   const travel = useTravel();
   const c = MINE[dark ? 'dark' : 'light'];
   const visited = new Set(travel.visited);
   return (
     <g className="mm-layer" aria-hidden="true">
       <defs dangerouslySetInnerHTML={{ __html: mineDefs(c) }} />
-      <defs>
-        {travel.visited.map((iso3) => (
-          <mask key={iso3} id={`mm-${iso3}`} maskContentUnits="objectBoundingBox">
-            <path className="mm-scratch" d={SCRATCH} pathLength={1} />
-          </mask>
-        ))}
-      </defs>
-      {places.map((p, i) => p.iso3 && visited.has(p.iso3) && <path key={i} d={paths[i]} fill={c.visited} mask={`url(#mm-${p.iso3})`} />)}
+      {places.map((p, i) => {
+        if (!p.iso3 || !visited.has(p.iso3)) return null;
+        const [[x0, y0], [x1, y1]] = path.bounds(p.feature);
+        return (
+          <g key={i}>
+            <clipPath id={`mm-c${i}`}><path d={path(p.feature) ?? ''} /></clipPath>
+            <g clipPath={`url(#mm-c${i})`}>
+              <path className="mm-scratch" d={SCRATCH} stroke={c.visited} transform={`translate(${x0} ${y0}) scale(${x1 - x0} ${y1 - y0})`} />
+            </g>
+          </g>
+        );
+      })}
     </g>
   );
 });

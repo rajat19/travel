@@ -21,7 +21,7 @@ interface Props {
   onSelect: (key: string) => void;
   onHover: (index: number | null) => void;
   tipRef: React.RefObject<HTMLDivElement>;
-  overlay?: (paths: string[]) => React.ReactNode; // drawn over the countries and under the selection (the My map layer)
+  overlay?: (path: ReturnType<typeof geoPath>) => React.ReactNode; // drawn over the countries and under the selection (the My map layer)
 }
 
 // Memoised so hover, tooltip and drawer updates never re-render ~240 country paths.
@@ -151,7 +151,7 @@ export const WorldMapSVG: React.FC<Props> = ({ places, fills, dimmed, selected, 
           <path d={sphere.outline} className="map-sphere" />
           <path d={sphere.graticule} className="map-graticule" />
           <CountryPaths places={places} paths={paths} fills={fills} dimmed={dimmed} />
-          {overlay?.(paths)}
+          {overlay?.(path)}
           {sel.map((i) => <path key={i} d={paths[i]} className="country-sel" />)}
           <path d={sun.line} className="sunline" />
           <text x={sun.x} y={sun.y - 6} className="sunlabel">{sun.label}</text>

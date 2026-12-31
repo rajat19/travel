@@ -268,7 +268,7 @@ export const TourismDashboard: React.FC = () => {
       <WorldMapSVG
         places={places} fills={fills} dimmed={dimmed} selected={selected} sunLat={sunLat(m)}
         onSelect={select} onHover={setHover} tipRef={tipRef}
-        overlay={layer === 'mine' ? (paths) => <MyMapLayer places={places} paths={paths} dark={dark} /> : undefined}
+        overlay={layer === 'mine' ? (path) => <MyMapLayer places={places} path={path} dark={dark} /> : undefined}
       />
       <div ref={tipRef} className={`map-tip glass${hovered ? ' on' : ''}`} role="tooltip">
         {hovered && <><b>{flag(hovered.iso2)} {hovered.name}</b><span>{formatValue(values[hover!], layer)}</span></>}

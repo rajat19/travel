@@ -7,13 +7,13 @@
 .mm-marks .mm-w[aria-pressed=true] { background: #e69f00; border-color: #e69f00; color: #241a00; }
 .dark .mm-marks .mm-v[aria-pressed=true] { background: #56b4e9; border-color: #56b4e9; color: #061024; }
 
-/* Scratch-off: a scribble draws itself over each visited country's bounding box, revealing it. With reduced motion,
-   index.css turns animations off, which leaves the scribble whole, so the countries show revealed at once. */
+/* Scratch-off: a scribble draws itself over each visited country, revealing it. 11 is the scribble's length (pathLength isn't honoured here).
+   With reduced motion, index.css turns animations off, which leaves the scribble whole, so the countries show revealed at once. */
 .mm-layer { pointer-events: none; }
 .dark .mm-layer { filter: url(#glow); }
-.mm-scratch { fill: none; stroke: #fff; stroke-width: .3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1;
-  animation: mm-scratch 1.1s cubic-bezier(.5, 0, .3, 1) both; }
-@keyframes mm-scratch { from { stroke-dashoffset: 1; } }
+.mm-scratch { fill: none; stroke-width: .3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 11;
+  animation: mm-scratch 1.2s cubic-bezier(.45, 0, .35, 1) both; }
+@keyframes mm-scratch { from { stroke-dashoffset: 11; } }
 
 .mm-key { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; }
 .mm-key li { display: flex; align-items: center; gap: 6px; }
