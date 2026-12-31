@@ -28,7 +28,7 @@
   background: color-mix(in srgb, var(--panel) 80%, transparent); color: inherit; font: inherit; }
 .f-row > select { width: 100%; }
 .f-row > span { white-space: nowrap; }
-.f-visa { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 8px 0 0; padding: 0; border: 0; font-size: 13px; }
+.f-visa { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; margin: 8px 0 0; padding: 0; border: 0; font-size: 13px; }
 .f-visa legend { width: 100%; margin-bottom: 4px; padding: 0; }
 .f-visa label { display: inline-flex; align-items: center; gap: 6px; }
 .f-visa input { accent-color: var(--s-accent); }
