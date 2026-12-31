@@ -33,7 +33,8 @@ const SHOTS = [
 async function shoot(s, port) {
   // A fresh profile per shot, so no saved theme or passport carries over.
   const profile = mkdtempSync(join(tmpdir(), 'wanderer-shot-'));
-  const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${port}`, '--hide-scrollbars', '--no-first-run', `--user-data-dir=${profile}`, 'about:blank'], { stdio: 'ignore' });
+  // GPU flags: the globe needs WebGL2, and without it the page shows the 2D map instead.
+  const chrome = spawn(CHROME, ['--headless=new', '--enable-gpu', '--use-angle=metal', `--remote-debugging-port=${port}`, '--hide-scrollbars', '--no-first-run', `--user-data-dir=${profile}`, 'about:blank'], { stdio: 'ignore' });
   try {
     let page;
     for (let i = 0; i < 50 && !page; i++) {
