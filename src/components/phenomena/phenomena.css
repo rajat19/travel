@@ -1,0 +1,67 @@
+/* Seasonal phenomena (#10). One colour per kind, for markers, list icons and the year dial's band. */
+.ph-bloom { --ph: #d6457f; } .ph-aurora { --ph: #1f9e6e; } .ph-monsoon { --ph: #2f6fc4; }
+.ph-storm { --ph: #6b4fc8; } .ph-wildlife { --ph: #0f8a8a; } .ph-festival { --ph: #d9650f; }
+.dark .ph-bloom { --ph: #ff8fc0; } .dark .ph-aurora { --ph: #5dffb0; } .dark .ph-monsoon { --ph: #7cc4ff; }
+.dark .ph-storm { --ph: #b9a2ff; } .dark .ph-wildlife { --ph: #5fe6e0; } .dark .ph-festival { --ph: #ffb35c; }
+
+/* Map markers: constant screen size at any zoom, pop in when their month comes round, and pulse while it lasts. */
+.ph { cursor: pointer; outline: none; }
+.ph-k { scale: calc(1 / var(--k, 1)); }
+.ph-pop { animation: ph-pop .45s cubic-bezier(.3, 1.6, .5, 1) both; }
+.ph-dot { fill: rgba(255, 255, 255, .92); stroke: var(--ph); stroke-width: 2; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .3)); }
+.dark .ph-dot { fill: #0b1630; filter: drop-shadow(0 0 6px var(--ph)); }
+.ph-glyph { font-size: 11px; text-anchor: middle; pointer-events: none; }
+.ph-pulse { fill: none; stroke: var(--ph); stroke-width: 2; opacity: 0; animation: ph-pulse 2.6s ease-out infinite; }
+.ph.on .ph-dot { stroke-width: 3.5; }
+.ph.on .ph-k { scale: calc(1.35 / var(--k, 1)); }
+.ph.off { opacity: .45; }
+.ph.off .ph-pulse { animation: none; }
+.ph:focus-visible .ph-dot { stroke: var(--s-ink); stroke-width: 3; }
+@keyframes ph-pop { from { scale: 0; opacity: 0; } }
+@keyframes ph-pulse { from { scale: 1; opacity: .55; } to { scale: 2.4; opacity: 0; } }
+
+/* The year dial's band for the picked phenomenon. */
+.dial .band { fill: var(--ph); opacity: .75; animation: ph-fade .5s ease both; }
+.dial .band.peak { opacity: 1; }
+.dark .dial .band { filter: drop-shadow(0 0 4px var(--ph)); }
+@keyframes ph-fade { from { opacity: 0; } }
+
+/* Legend panel */
+.ph-panel { margin-top: 10px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--s-ink) 10%, transparent); font-size: 13px; }
+.ph-toggle { display: flex; align-items: center; gap: 6px; width: 100%; padding: 5px 10px; border-radius: 999px; font-weight: 600;
+  border: 1px solid var(--panel-border); background: color-mix(in srgb, var(--s-ink) 5%, transparent); color: inherit; }
+.ph-toggle em { margin-left: auto; font-style: normal; font-weight: 400; opacity: .8; font-variant-numeric: tabular-nums; }
+.ph-toggle[aria-pressed=true] { background: var(--s-accent); border-color: transparent; color: #fff; }
+.dark .ph-toggle[aria-pressed=true] { background: linear-gradient(180deg, #e9f3ff, #a9d2ff); color: #061024; }
+.ph-card { margin-top: 8px; padding: 8px 10px; border-radius: 12px; border-left: 4px solid var(--ph); background: color-mix(in srgb, var(--ph) 10%, transparent); }
+.ph-card p { margin: 0; }
+.ph-card > p:first-child { display: flex; align-items: center; gap: 6px; font-size: 14px; }
+.ph-x { margin-left: auto; border: 0; background: none; padding: 2px; color: inherit; opacity: .7; }
+.ph-when { margin-top: 2px !important; font-size: 12px; opacity: .85; }
+.ph-note { margin: 4px 0 0; font-size: 12px; opacity: .9; }
+.ph-note a { text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+.ph-list { margin-top: 6px; }
+.ph-list summary { cursor: pointer; font-size: 12px; opacity: .85; }
+.ph-list ul { list-style: none; margin: 4px 0 0; padding: 0; max-height: 30vh; overflow-y: auto; }
+.ph-list button { display: flex; align-items: center; gap: 6px; width: 100%; padding: 3px 4px; border: 0; border-radius: 6px; background: none; color: inherit; text-align: left; }
+.ph-list button:hover, .ph-list button:focus-visible, .ph-list button[aria-pressed=true] { background: color-mix(in srgb, var(--s-ink) 8%, transparent); }
+.ph-list small { margin-left: auto; padding-left: 8px; font-size: 11px; opacity: .7; white-space: nowrap; }
+.ph-ic { display: inline-grid; place-items: center; width: 20px; height: 20px; flex: none; border-radius: 50%; font-size: 11px; line-height: 1;
+  border: 1.5px solid var(--ph); background: rgba(255, 255, 255, .85); }
+.dark .ph-ic { background: #0b1630; }
+
+/* Drawer and country page */
+.ph-here { list-style: none; margin: 0; padding: 0; }
+.ph-here li { padding: 6px 0; border-bottom: 1px solid color-mix(in srgb, var(--s-ink) 8%, transparent); font-size: 13px; }
+.ph-here button, .ph-here li > span { display: flex; align-items: center; gap: 8px; width: 100%; padding: 0; border: 0; background: none; color: inherit; text-align: left; }
+.ph-here button[aria-pressed=true] b { color: var(--s-accent); }
+.ph-here small { margin-left: auto; padding-left: 8px; font-size: 11px; opacity: .75; text-align: right; }
+.ph-here .ph-note { margin-left: 28px; }
+.ph-none { margin: 0; font-size: 13px; opacity: .8; }
+.ph-later { margin: 12px 0 2px; font-size: 11px; opacity: .7; }
+
+@media (max-width: 720px) {
+  .ph-panel { margin-top: 6px; padding-top: 6px; }
+  .legend .ph-note { display: none; } /* keep the phone's legend short; the drawer still shows notes */
+  .ph-list ul { max-height: 22vh; }
+}

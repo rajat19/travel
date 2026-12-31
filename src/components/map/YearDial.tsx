@@ -9,12 +9,13 @@ interface Props {
   onTogglePlay: () => void;
   bars: { len: number; fill: string }[]; // len in 0..1, one per month
   caption: string;
+  band?: { months: number[]; peak?: number; className: string }; // when a picked phenomenon is on (#10)
 }
 
 const R = 130, TRACK = 80, BAR0 = 96, BARMAX = 30, SEG = (2 * Math.PI) / 12;
 
 /** Circular year: drag the knob (or anywhere on the ring), use arrow keys, or press play to spin through the months. */
-export const YearDial: React.FC<Props> = ({ m, onMonth, playing, onTogglePlay, bars, caption }) => {
+export const YearDial: React.FC<Props> = ({ m, onMonth, playing, onTogglePlay, bars, caption, band }) => {
   const i = m - 1;
   // Turn the short way round so December → January doesn't spin backwards.
   const rot = useRef(0);
@@ -55,6 +56,9 @@ export const YearDial: React.FC<Props> = ({ m, onMonth, playing, onTogglePlay, b
         ))}
         <circle className="track" r={TRACK} />
         <path className="progress" d={progress} />
+        {band?.months.map((k) => (
+          <path key={`band${k}`} className={`band ${band.className}${k === band.peak ? ' peak' : ''}`} d={sector(86, 95, (k - 1.5) * SEG + 0.01, (k - 0.5) * SEG - 0.01)} />
+        ))}
         {MONTHS.map((k, j) => <text key={k} className="mlabel" x={TRACK * Math.sin(j * SEG)} y={-TRACK * Math.cos(j * SEG)}>{k[0]}</text>)}
         <g className="hand" style={{ transform: `rotate(${rot.current}deg)` }}>
           <circle className="knob" cy={-TRACK} r={13} />

@@ -4,11 +4,14 @@ import { findCountry } from '@/lib';
 import { DEFAULT_FINDER, Finder, findPicks, readFinder, writeFinder } from '@/lib/finder';
 import { useDarkMode, useTourismData, useVisaData, useWorldData } from '@/hooks';
 import { usePassportPower } from '@/hooks/usePassportPower';
+import { usePhenomena } from '@/hooks/usePhenomena';
+import { isOn, monthsOn, type Phenomenon } from '@/lib/phenomena';
 import { intersect } from '@/lib/passport';
 import { WorldMapSVG } from './WorldMapSVG';
 import { CommandBar, CountryDrawer, MapLegend, YearDial } from './map';
 import { FinderPanel } from './finder/FinderPanel';
 import { PassportPanel, RankChip } from './map/PassportPower';
+import { HappeningHere, PhenomenaMarkers, PhenomenaPanel } from './phenomena/Phenomena';
 import {
   LAYERS, Layer, MONTHS, MONTH_PALETTE, PALETTES, Place, Value, VisaKind, VISA_LABEL, colourOf, flag, formatValue, sunLat,
 } from './map/theme';
@@ -86,6 +89,13 @@ export const TourismDashboard: React.FC = () => {
   const [dark, toggleDark] = useDarkMode();
   const pal = PALETTES[dark ? 'dark' : 'light'];
   const month = MONTHS[m - 1];
+  // Seasonal phenomena (#10): ?ph=1 shows this month's on the map; ?ph=<id> also picks one, whose months band the year dial.
+  const ph = query.get('ph') ?? '';
+  const phenomena = usePhenomena();
+  const picked = phenomena?.find((p) => p.id === ph);
+  const phOnMap = useMemo(() => (ph && phenomena ? phenomena.filter((p) => isOn(p, m) || p === picked) : []), [ph, phenomena, m, picked]);
+  const pickPh = (id: string) => update({ ph: id && id !== ph ? id : '1' });
+  const pickHere = (p: Phenomenon) => update({ ph: p.id === ph ? '1' : p.id, ...(!isOn(p, m) && { m: p.peak ?? p.start }) });
 
   const passports = useMemo(() => visa.passports
     .map((iso3) => ({ iso3, iso2: findCountry(iso3)?.iso2, name: visa.iso3ToName[iso3] ?? iso3 }))
@@ -245,8 +255,10 @@ export const TourismDashboard: React.FC = () => {
           <PassportPanel power={power} passport={passport} requirements={visaMap} passports={passports}
             passport2={passport2} onPassport2={(p2) => update({ p2 })} both={both} />
         )}
+        <PhenomenaPanel on={!!ph} list={phenomena} m={m} picked={picked} onToggle={() => update({ ph: ph ? '' : '1' })} onPick={pickPh} />
       </MapLegend>
-      <YearDial m={m} onMonth={setMonth} playing={playing} onTogglePlay={togglePlay} bars={dial.bars} caption={dial.caption} />
+      <YearDial m={m} onMonth={setMonth} playing={playing} onTogglePlay={togglePlay} bars={dial.bars} caption={dial.caption}
+        band={picked && { months: monthsOn(picked), peak: picked.peak, className: `ph-${picked.kind}` }} />
       <FinderPanel
         finder={finder} visible={!!finder && !place} months={finderMonths} m={m} picks={picks} countries={tourismData}
         passport={passport} passports={passports} onPassport={(p) => update({ p })}
@@ -258,10 +270,12 @@ export const TourismDashboard: React.FC = () => {
         visa={visaOf(place)} visaLoading={visaLoading}
         visaDays={place?.iso3 ? visaDays?.[place.iso3] : undefined}
         onClose={() => select('')} onMonth={setMonth} passports={passports} onPassport={(p) => update({ p })}
+        extra={(p) => <HappeningHere iso3={p.iso3} m={m} list={phenomena} picked={ph} onPick={pickHere} />}
       />
       <WorldMapSVG
         places={places} fills={fills} dimmed={dimmed} selected={selected} sunLat={sunLat(m)}
         onSelect={select} onHover={setHover} tipRef={tipRef}
+        overlay={ph ? (project) => <PhenomenaMarkers list={phOnMap} m={m} picked={ph} project={project} onPick={pickPh} /> : undefined}
       />
       <div ref={tipRef} className={`map-tip glass${hovered ? ' on' : ''}`} role="tooltip">
         {hovered && <><b>{flag(hovered.iso2)} {hovered.name}</b><span>{formatValue(values[hover!], layer)}</span></>}
