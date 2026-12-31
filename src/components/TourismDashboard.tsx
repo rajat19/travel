@@ -1,11 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { findCountry } from '@/lib';
+import { DEFAULT_FINDER, Finder, findPicks, readFinder, writeFinder } from '@/lib/finder';
 import { useDarkMode, useTourismData, useVisaData, useWorldData } from '@/hooks';
 import { usePassportPower } from '@/hooks/usePassportPower';
 import { intersect } from '@/lib/passport';
 import { WorldMapSVG } from './WorldMapSVG';
 import { CommandBar, CountryDrawer, MapLegend, YearDial } from './map';
+import { FinderPanel } from './finder/FinderPanel';
 import { PassportPanel, RankChip } from './map/PassportPower';
 import {
   LAYERS, Layer, MONTHS, MONTH_PALETTE, PALETTES, Place, Value, VisaKind, VISA_LABEL, colourOf, flag, formatValue, sunLat,
@@ -39,6 +41,10 @@ export const TourismDashboard: React.FC = () => {
     }
     return next;
   }, { replace: true }), [setQuery]);
+  // Where-to-go finder (#5): its state is the f-prefixed params, so a finder view is a shareable link too.
+  const finder = useMemo(() => readFinder(query), [query]);
+  const finderMonths = useMemo(() => (finder?.months.length ? finder.months : [m]), [finder, m]);
+  const setFinder = useCallback((f: Finder | null) => update(writeFinder(f)), [update]);
 
   const { worldData, loading: worldLoading, error: worldError } = useWorldData();
   const { tourismData, loading: climateLoading, error: climateError } = useTourismData();
@@ -59,6 +65,8 @@ export const TourismDashboard: React.FC = () => {
   const visaMap2 = visa2.byPassport[passport2];
   const visaDays = visa.daysByPassport[passport];
   const visaLoading = !!passport && !visaMap && !visa.passportError; // don't show "No data" while the file loads
+  const visaFile = useMemo(() => visaMap && { passport, requirements: visaMap, days: visaDays ?? {} }, [passport, visaMap, visaDays]);
+  const picks = useMemo(() => (finder ? findPicks(tourismData, finder, finderMonths, visaFile) : []), [tourismData, finder, finderMonths, visaFile]);
   const visa2Loading = !!passport2 && !visaMap2 && !visa2.passportError;
   // Comparing: the map shows, per destination, the weaker of the two passports.
   const both = useMemo(() => (visaMap && visaMap2
@@ -102,7 +110,10 @@ export const TourismDashboard: React.FC = () => {
     return out;
   }, [values, places]);
   const [spotlight, setSpotlight] = useState<Match>(null);
-  const dimmed = useMemo(() => (spotlight ? values.map((v) => !spotlight(v)) : null), [spotlight, values]);
+  const fit = useMemo(() => finder && new Set(picks.map((p) => p.iso3)), [finder, picks]);
+  const dimmed = useMemo(() => (spotlight || fit
+    ? values.map((v, i) => (spotlight && !spotlight(v)) || (fit && !fit.has(places[i].key)))
+    : null), [spotlight, fit, values, places]);
 
   const [hover, setHover] = useState<number | null>(null);
   const tipRef = useRef<HTMLDivElement>(null);
@@ -129,18 +140,19 @@ export const TourismDashboard: React.FC = () => {
     ['--m-a', '--m-b', '--m-accent', '--m-ink'].forEach((k, j) => s.setProperty(k, MONTH_PALETTE[m - 1][j]));
   }, [m]);
 
-  // Keyboard: 1–4 layers, ←/→ months, Esc closes the drawer.
+  // Keyboard: 1–4 layers, ←/→ months, F the finder, Esc closes the drawer, then the finder.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.target as Element).closest?.('input, select, textarea, [role=slider]') || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.key === 'Escape') update({ c: '' });
+      if (e.key === 'Escape') { if (selected) update({ c: '' }); else if (finder) setFinder(null); }
+      if (e.key === 'f' || e.key === 'F') setFinder(finder ? null : DEFAULT_FINDER);
       if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { setPlaying(false); update({ m: ((m - 1 + (e.key === 'ArrowRight' ? 1 : 11)) % 12) + 1 }); }
       const l = (Object.keys(LAYERS) as Layer[])[Number(e.key) - 1];
       if (l) update({ layer: l });
     };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
-  }, [m, update]);
+  }, [m, update, selected, finder, setFinder]);
 
   const place = places.find((p) => p.key === selected);
   const bestCount = useMemo(() => MONTHS.map((k) => tourismData.filter((c) => c.monthlyData[k]?.bestTime === 'best').length), [tourismData]);
@@ -169,12 +181,13 @@ export const TourismDashboard: React.FC = () => {
   const loading = !places.length && !error && (worldLoading || climateLoading);
 
   return (
-    <div className={place ? 'seasons drawer-open' : 'seasons'}>
+    <div className={place || finder ? 'seasons drawer-open' : 'seasons'}>
       <div className="watermark" aria-hidden="true">{month}</div>
       <CommandBar
         layer={layer} onLayer={(l) => update({ layer: l })}
         passport={passport} passports={passports} onPassport={(p) => update({ p })}
         dark={dark} onToggleDark={toggleDark}
+        finderOpen={!!finder} onFinder={() => setFinder(finder ? null : DEFAULT_FINDER)}
       >
         <RankChip passport={passport} power={power} />
       </CommandBar>
@@ -190,6 +203,12 @@ export const TourismDashboard: React.FC = () => {
         )}
       </MapLegend>
       <YearDial m={m} onMonth={setMonth} playing={playing} onTogglePlay={togglePlay} bars={dial.bars} caption={dial.caption} />
+      <FinderPanel
+        finder={finder} visible={!!finder && !place} months={finderMonths} m={m} picks={picks} countries={tourismData}
+        passport={passport} passports={passports} onPassport={(p) => update({ p })}
+        visaStatus={visaLoading ? 'Loading visa data…' : visa.passportError ? `Couldn't load this passport's visa data (${visa.passportError}), so visa isn't filtered.` : ''}
+        onChange={setFinder} onClose={() => setFinder(null)} onPick={(c, month) => { setPlaying(false); update({ c, m: month }); }}
+      />
       <CountryDrawer
         place={place} m={m} pal={pal} passportLabel={passportLabel}
         visa={visaOf(place)} visaLoading={visaLoading}

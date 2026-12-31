@@ -99,7 +99,9 @@
   .passport span { font-size: 12px; opacity: .7; }
   .passport select { max-width: 170px; padding: 6px 8px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--s-ink) 12%, transparent);
     background: color-mix(in srgb, var(--panel) 80%, transparent); color: inherit; font: inherit; }
-  .finder { padding: 7px 12px; border-radius: 12px; border: 1px dashed currentColor; background: none; opacity: .55; cursor: not-allowed; }
+  .finder { padding: 7px 12px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--s-ink) 25%, transparent); background: none; color: inherit; font: inherit; font-weight: 500; }
+  .finder[aria-pressed=true] { background: var(--s-ink); color: var(--s-a); border-color: transparent; }
+  .dark .finder[aria-pressed=true] { background: linear-gradient(180deg, #e9f3ff, #a9d2ff); color: #061024; }
   .icon-btn { width: 34px; height: 34px; display: grid; place-items: center; border: 0; border-radius: 10px; background: color-mix(in srgb, var(--s-ink) 8%, transparent); }
 
   /* Legend */
@@ -214,7 +216,7 @@
   @media (max-width: 720px) {
     .cmdbar { top: auto; bottom: 0; left: 0; right: 0; transform: none; flex-wrap: wrap; gap: 8px; border-radius: 22px 22px 0 0;
       padding: 10px 12px calc(12px + env(safe-area-inset-bottom)); }
-    .brand, .finder { display: none; }
+    .brand { display: none; }
     .seg { width: 100%; }
     .seg button { flex: 1; padding: 8px 4px; font-size: 13px; }
     .passport { flex: 1; }
