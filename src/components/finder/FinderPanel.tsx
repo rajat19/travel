@@ -4,6 +4,7 @@ import type { CountryData } from '@/types';
 import { CONTINENTS, Continent, Finder, Pick, RANKING, VISA_OK, findTwins, whyLine } from '@/lib/finder';
 import { MONTHS, VISA_LABEL, flag } from '../map/theme';
 import { PassportOption, PassportSelect } from '../map/CommandBar';
+import { FinderSearch } from './FinderSearch';
 import './finder.css';
 
 interface Props {
@@ -17,6 +18,7 @@ interface Props {
   passports: PassportOption[];
   visaStatus: string; // '' when the passport's visa data is ready (or no passport)
   onChange: (f: Finder) => void;
+  onSearch: (f: Finder, passport?: string) => void; // one URL write for the filters and the passport
   onClose: () => void;
   onPassport: (iso3: string) => void;
   onPick: (iso3: string, month: number) => void;
@@ -28,7 +30,7 @@ const STAY = [0, 7, 14, 30, 60, 90, 180];
 const iso3Of = (c: CountryData) => c.alternativeCodes?.alpha3 ?? c.code;
 const short = (m: number) => MONTHS[m - 1].slice(0, 3);
 
-export const FinderPanel: React.FC<Props> = ({ finder, visible, months, m, picks, countries, passport, passports, visaStatus, onChange, onClose, onPassport, onPick }) => {
+export const FinderPanel: React.FC<Props> = ({ finder, visible, months, m, picks, countries, passport, passports, visaStatus, onChange, onSearch, onClose, onPassport, onPick }) => {
   const [tall, setTall] = useState(false);
   // Keep the last state rendered while the panel slides out.
   const last = useRef(finder);
@@ -71,6 +73,7 @@ export const FinderPanel: React.FC<Props> = ({ finder, visible, months, m, picks
           <h2 ref={heading} tabIndex={-1}>Where should I go?</h2>
           <button type="button" className="f-close" onClick={onClose} aria-label="Close the finder"><X size={20} /></button>
         </header>
+        <FinderSearch onSearch={(r) => onSearch({ ...r.finder, twin: f.twin }, r.passport)} />
 
         <section>
           <p className="eyebrow" id="f-when">When</p>
@@ -147,7 +150,7 @@ export const FinderPanel: React.FC<Props> = ({ finder, visible, months, m, picks
                 <label className="f-row f-inline">
                   <span>Visa-free stay of at least</span>
                   <select value={f.minDays} onChange={(e) => set({ minDays: Number(e.target.value) })}>
-                    {STAY.map((n) => <option key={n} value={n}>{n ? `${n} days` : 'any length'}</option>)}
+                    {[...new Set([...STAY, f.minDays])].sort((a, b) => a - b).map((n) => <option key={n} value={n}>{n ? `${n} days` : 'any length'}</option>)}
                   </select>
                 </label>
               )}

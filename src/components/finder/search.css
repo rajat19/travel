@@ -1,0 +1,16 @@
+/* Trip search box at the top of the finder (#11). */
+.f-search { display: flex; gap: 6px; margin-top: 12px; }
+.f-search input { flex: 1; min-width: 0; padding: 8px 12px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--s-ink) 14%, transparent);
+  background: color-mix(in srgb, var(--panel) 80%, transparent); color: inherit; font: inherit; }
+.f-search input::placeholder { color: inherit; opacity: .55; }
+.f-search button { display: grid; place-items: center; width: 38px; flex: none; border: 0; border-radius: 12px; background: var(--s-ink); color: var(--s-a); }
+.dark .f-search button { background: linear-gradient(180deg, #e9f3ff, #a9d2ff); color: #061024; }
+.f-chips { display: flex; flex-wrap: wrap; gap: 4px; list-style: none; margin: 8px 0 0; padding: 0; font-size: 12px; }
+.f-chips li { padding: 2px 9px; border-radius: 999px; background: color-mix(in srgb, var(--s-accent) 20%, transparent); }
+.f-ignored { display: flex; align-items: flex-start; gap: 6px; }
+.f-ignored .f-chips { margin: 0; }
+.f-chips.off li { background: none; border: 1px dashed color-mix(in srgb, var(--s-ink) 35%, transparent); }
+
+@media (max-width: 720px) {
+  .f-search input { font-size: 16px; } /* iOS zooms into smaller inputs */
+}

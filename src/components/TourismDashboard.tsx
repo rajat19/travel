@@ -251,7 +251,7 @@ export const TourismDashboard: React.FC = () => {
         finder={finder} visible={!!finder && !place} months={finderMonths} m={m} picks={picks} countries={tourismData}
         passport={passport} passports={passports} onPassport={(p) => update({ p })}
         visaStatus={visaLoading ? 'Loading visa data…' : visa.passportError ? `Couldn't load this passport's visa data (${visa.passportError}), so visa isn't filtered.` : ''}
-        onChange={setFinder} onClose={() => setFinder(null)} onPick={(c, month) => { setPlaying(false); select(c, { m: month }); }}
+        onChange={setFinder} onSearch={(f, p) => update({ ...writeFinder(f), ...(p && { p }) })} onClose={() => setFinder(null)} onPick={(c, month) => { setPlaying(false); select(c, { m: month }); }}
       />
       <CountryDrawer
         place={place} m={m} pal={pal} passportLabel={passportLabel}
