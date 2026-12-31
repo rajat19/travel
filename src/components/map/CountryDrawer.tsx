@@ -4,6 +4,7 @@ import { X } from 'lucide-react';
 import type { CountryData } from '@/types';
 import { BEST_LABEL, MONTHS, Palette, Place, VISA_LABEL, VisaKind, bestMonths, flag } from './theme';
 import { PassportOption, PassportSelect } from './CommandBar';
+import { MarkButtons } from '../travel/MyMap';
 
 interface Props {
   place?: Place;
@@ -96,6 +97,7 @@ export const CountryDrawer: React.FC<Props> = ({ place: current, m, pal, passpor
                   Open full page →
                 </Link>
               )}
+              <MarkButtons iso3={place.iso3} name={place.name} />
             </div>
             <button type="button" className="close" onClick={onClose} aria-label="Close"><X size={20} /></button>
           </header>

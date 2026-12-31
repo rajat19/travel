@@ -4,11 +4,14 @@ import { findCountry } from '@/lib';
 import { DEFAULT_FINDER, Finder, findPicks, readFinder, writeFinder } from '@/lib/finder';
 import { useDarkMode, useTourismData, useVisaData, useWorldData } from '@/hooks';
 import { usePassportPower } from '@/hooks/usePassportPower';
+import { useTravel } from '@/hooks/useTravel';
+import { markOf } from '@/lib/travel';
 import { intersect } from '@/lib/passport';
 import { WorldMapSVG } from './WorldMapSVG';
 import { CommandBar, CountryDrawer, MapLegend, YearDial } from './map';
 import { FinderPanel } from './finder/FinderPanel';
 import { PassportPanel, RankChip } from './map/PassportPower';
+import { MyMapLayer, MyMapLegend } from './travel/MyMap';
 import {
   LAYERS, Layer, MONTHS, MONTH_PALETTE, PALETTES, Place, Value, VisaKind, VISA_LABEL, colourOf, flag, formatValue, sunLat,
 } from './map/theme';
@@ -83,6 +86,7 @@ export const TourismDashboard: React.FC = () => {
   const visa = useVisaData(passport || undefined);
   const visa2 = useVisaData(passport2 || undefined);
   const power = usePassportPower();
+  const travel = useTravel();
   const [dark, toggleDark] = useDarkMode();
   const pal = PALETTES[dark ? 'dark' : 'light'];
   const month = MONTHS[m - 1];
@@ -122,11 +126,12 @@ export const TourismDashboard: React.FC = () => {
     return k && k in VISA_LABEL ? (k as VisaKind) : undefined; // 'n/a' and 'other' read as no data
   }, [passport, visaMap]);
   const valueOf = useCallback((p: Place): Value => {
+    if (layer === 'mine') return markOf(travel, p.iso3);
     if (layer === 'visa') return both ? (both[p.iso3 ?? ''] as VisaKind | undefined) : visaOf(p);
     const d = p.climate?.monthlyData[month];
     if (!d) return undefined;
     return layer === 'temp' ? d.avgDayTemp : layer === 'rain' ? d.rainfall : d.bestTime;
-  }, [layer, month, visaOf, both]);
+  }, [layer, month, visaOf, both, travel]);
 
   const values = useMemo(() => places.map(valueOf), [places, valueOf]);
   const fills = useMemo(() => values.map((v) => colourOf(v, layer, pal)), [values, layer, pal]);
@@ -151,19 +156,20 @@ export const TourismDashboard: React.FC = () => {
   const tipRef = useRef<HTMLDivElement>(null);
   const hovered = hover === null ? undefined : places[hover];
 
-  // Play: advance a month every 1.4 s. Visa has no month, so playing switches to best time.
+  // Play: advance a month every 1.4 s. Visa and My map have no month, so playing switches to best time.
   const [playing, setPlaying] = useState(false);
   useEffect(() => {
     if (!playing) return;
     const t = setTimeout(() => update({ m: (m % 12) + 1 }), 1400);
     return () => clearTimeout(t);
   }, [playing, m, update]);
-  const togglePlay = () => { if (!playing && layer === 'visa') update({ layer: 'best' }); setPlaying(!playing); };
-  // A layer switch clears the legend spotlight (its legend item may be gone) and stops play on the month-less visa layer.
+  const monthless = layer === 'visa' || layer === 'mine';
+  const togglePlay = () => { if (!playing && monthless) update({ layer: 'best' }); setPlaying(!playing); };
+  // A layer switch clears the legend spotlight (its legend item may be gone) and stops play on the month-less layers.
   useEffect(() => {
     setSpotlight(null);
-    if (layer === 'visa') setPlaying(false);
-  }, [layer]);
+    if (monthless) setPlaying(false);
+  }, [layer, monthless]);
   const setMonth = (next: number) => { setPlaying(false); update({ m: next }); };
 
   // The whole page takes the month's palette (index.css derives the dark variant).
@@ -180,7 +186,7 @@ export const TourismDashboard: React.FC = () => {
     }
   }, [m]);
 
-  // Keyboard: 1–4 layers, ←/→ months, F the finder, Esc closes the drawer, then the finder.
+  // Keyboard: 1–5 layers, ←/→ months, F the finder, Esc closes the drawer, then the finder.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.target as Element).closest?.('input, select, textarea, [role=slider]') || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -235,7 +241,7 @@ export const TourismDashboard: React.FC = () => {
       >
         <RankChip passport={passport} power={power} />
       </CommandBar>
-      <MapLegend
+      {layer === 'mine' ? <MyMapLegend places={places} dark={dark} /> : <MapLegend
         layer={layer} month={month} pal={pal} counts={counts} climateCount={tourismData.length}
         passportLabel={passport2Entry ? `${passportLabel} + ${flag(passport2Entry.iso2)} ${passport2Entry.name}` : passportLabel}
         passportError={visa.passportError ?? visa2.passportError} visaLoading={visaLoading || visa2Loading} playing={playing} hoverValue={hover === null ? undefined : values[hover]}
@@ -245,7 +251,7 @@ export const TourismDashboard: React.FC = () => {
           <PassportPanel power={power} passport={passport} requirements={visaMap} passports={passports}
             passport2={passport2} onPassport2={(p2) => update({ p2 })} both={both} />
         )}
-      </MapLegend>
+      </MapLegend>}
       <YearDial m={m} onMonth={setMonth} playing={playing} onTogglePlay={togglePlay} bars={dial.bars} caption={dial.caption} />
       <FinderPanel
         finder={finder} visible={!!finder && !place} months={finderMonths} m={m} picks={picks} countries={tourismData}
@@ -262,6 +268,7 @@ export const TourismDashboard: React.FC = () => {
       <WorldMapSVG
         places={places} fills={fills} dimmed={dimmed} selected={selected} sunLat={sunLat(m)}
         onSelect={select} onHover={setHover} tipRef={tipRef}
+        overlay={layer === 'mine' ? (paths) => <MyMapLayer places={places} paths={paths} dark={dark} /> : undefined}
       />
       <div ref={tipRef} className={`map-tip glass${hovered ? ' on' : ''}`} role="tooltip">
         {hovered && <><b>{flag(hovered.iso2)} {hovered.name}</b><span>{formatValue(values[hover!], layer)}</span></>}
