@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useNavigationType, useSearchParams } from 'react-router-dom';
 import { findCountry } from '@/lib';
-import { DEFAULT_FINDER, Finder, findPicks, readFinder, writeFinder } from '@/lib/finder';
+import { DEFAULT_FINDER, Finder, findPicks, readFinder, together, writeFinder } from '@/lib/finder';
 import { useDarkMode, useTourismData, useVisaData, useWorldData } from '@/hooks';
 import { usePassportPower } from '@/hooks/usePassportPower';
 import { useTravel } from '@/hooks/useTravel';
@@ -101,7 +101,12 @@ export const TourismDashboard: React.FC = () => {
   const visaMap2 = visa2.byPassport[passport2];
   const visaDays = visa.daysByPassport[passport];
   const visaLoading = !!passport && !visaMap && !visa.passportError; // don't show "No data" while the file loads
-  const visaFile = useMemo(() => visaMap && { passport, requirements: visaMap, days: visaDays ?? {} }, [passport, visaMap, visaDays]);
+  const visaDays2 = visa2.daysByPassport[passport2];
+  // The finder's visa filter: with a second passport, what both get (the same combined access the map shows).
+  const visaFile = useMemo(() => {
+    const one = visaMap && { passport, requirements: visaMap, days: visaDays ?? {} };
+    return one && visaMap2 ? together(one, { passport: passport2, requirements: visaMap2, days: visaDays2 ?? {} }) : one;
+  }, [passport, visaMap, visaDays, passport2, visaMap2, visaDays2]);
   const picks = useMemo(() => (finder ? findPicks(tourismData, finder, finderMonths, visaFile) : []), [tourismData, finder, finderMonths, visaFile]);
   const visa2Loading = !!passport2 && !visaMap2 && !visa2.passportError;
   // Comparing: the map shows, per destination, the weaker of the two passports.
@@ -256,7 +261,10 @@ export const TourismDashboard: React.FC = () => {
       <FinderPanel
         finder={finder} visible={!!finder && !place} months={finderMonths} m={m} picks={picks} countries={tourismData}
         passport={passport} passports={passports} onPassport={(p) => update({ p })}
-        visaStatus={visaLoading ? 'Loading visa data…' : visa.passportError ? `Couldn't load this passport's visa data (${visa.passportError}), so visa isn't filtered.` : ''}
+        visaStatus={visaLoading || visa2Loading ? 'Loading visa data…'
+          : visa.passportError ? `Couldn't load this passport's visa data (${visa.passportError}), so visa isn't filtered.`
+          : visa2.passportError ? `Couldn't load the second passport's visa data (${visa2.passportError}), so only yours is used.`
+          : passport2Entry ? `Travelling with ${passport2Entry.name}: each place uses the weaker of the two passports, as on the map.` : ''}
         onChange={setFinder} onClose={() => setFinder(null)} onPick={(c, month) => { setPlaying(false); select(c, { m: month }); }}
       />
       <CountryDrawer
