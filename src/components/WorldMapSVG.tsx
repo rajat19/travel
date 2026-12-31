@@ -66,7 +66,8 @@ export const WorldMapSVG: React.FC<Props> = ({ places, fills, dimmed, selected, 
     });
     zoomRef.current = z;
     select(svg).call(z);
-    return () => { select(svg).on('.zoom', null); };
+    // Stop a running fly-to too: leaving the map mid-flight (e.g. "Open full page") would tick on with null refs.
+    return () => { select(svg).interrupt().on('.zoom', null); };
   }, []);
 
   // Reset the view on resize. Portrait phones start zoomed into the old world instead of a thin strip.
