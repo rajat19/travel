@@ -73,7 +73,7 @@ const lines = (name: string) => {
   if (name.length <= 14) return [name];
   const spaces = [...name.matchAll(/ /g)].map((m) => m.index);
   if (!spaces.length) return [name];
-  const cut = spaces.reduce((a, b) => (Math.abs(b - name.length / 2) < Math.abs(a - name.length / 2) ? b : a));
+  const cut = spaces.reduce((a, b) => (Math.abs(b - name.length / 2) < Math.abs(a - name.length / 2) ? b : a), spaces[0]);
   return [name.slice(0, cut), name.slice(cut + 1)];
 };
 
