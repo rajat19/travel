@@ -19,7 +19,7 @@ interface Props {
   children?: React.ReactNode; // extra controls under the legend, outside its live region
 }
 
-const TITLES: Record<Layer, string> = { temp: 'Daytime warmth', rain: 'Rainfall', best: 'Best time to go', visa: 'Visa access' };
+const TITLES: Record<Layer, string> = { temp: 'Daytime warmth', rain: 'Rainfall', best: 'Best time to go', visa: 'Visa access', mine: 'My map' };
 
 export const MapLegend: React.FC<Props> = ({ layer, month, pal, counts, climateCount, passportLabel, passportError, visaLoading, playing, hoverValue, onSpotlight, onPickPassport, children }) => {
   const [scrub, setScrub] = useState<number | null>(null);

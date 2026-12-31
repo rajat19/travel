@@ -7,6 +7,7 @@ import { BEST_LABEL, MONTHS, MONTH_PALETTE, PALETTES, VISA_LABEL, type VisaKind,
 import { PassportSelect } from '@/components/map/CommandBar';
 import { RadialYear } from '@/components/country/RadialYear';
 import { daylightHours, formatHours } from '@/components/country/daylight';
+import { MarkButtons } from '@/components/travel/MyMap';
 import '@/components/country/country.css';
 
 const APP_TITLE = 'Wanderer: when to go, and where your passport opens doors'; // index.html's <title>
@@ -137,6 +138,7 @@ const CountryPage = () => {
           <div>
             <h1>{entry.name}</h1>
             <p className="sub">{climate ? <>Best months: <b>{bestMonths(climate)}</b></> : 'Climate data is coming soon.'}</p>
+            <MarkButtons iso3={entry.iso3} name={entry.name} />
           </div>
         </header>
 
