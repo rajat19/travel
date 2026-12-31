@@ -9,6 +9,7 @@ import { RadialYear } from '@/components/country/RadialYear';
 import { daylightHours, formatHours } from '@/components/country/daylight';
 import '@/components/country/country.css';
 
+const APP_TITLE = 'Wanderer: when to go, and where your passport opens doors'; // index.html's <title>
 const PASSPORT_KEY = 'passport';
 const savedPassport = () => { try { return localStorage.getItem(PASSPORT_KEY) ?? ''; } catch { return ''; } };
 const remember = (p: string) => {
@@ -61,11 +62,14 @@ const CountryPage = () => {
     return () => { cancelled = true; };
   }, [entry?.iso3, entry?.regions]);
 
+  // Scrapers read the static page's own tags; a browser uses the title, and Chrome's share sheet the canonical link.
   useEffect(() => {
     if (!entry) return;
-    const prev = document.title;
     document.title = `${entry.name}: best time to visit, weather by month and visa · Wanderer`;
-    return () => { document.title = prev; };
+    const link = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')
+      ?? document.head.appendChild(Object.assign(document.createElement('link'), { rel: 'canonical' }));
+    link.href = `${location.origin}${import.meta.env.BASE_URL}country/${entry.iso3.toLowerCase()}/`;
+    return () => { document.title = APP_TITLE; link.remove(); }; // the map has neither
   }, [entry]);
   // The page takes the selected month's palette, like the map.
   useEffect(() => {
@@ -93,7 +97,7 @@ const CountryPage = () => {
       </button>
     </nav>
   );
-  if (!entry) {
+  if (!entry || error) { // the registry can load while climate.json fails: say so, not "coming soon"
     return (
       <div className="cpage">
         {bar}

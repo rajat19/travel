@@ -4,6 +4,9 @@ import { useEffect, useState } from 'react';
 export const useDarkMode = () => {
   const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'));
   useEffect(() => { document.documentElement.classList.toggle('dark', dark); }, [dark]);
-  const toggle = () => { localStorage.setItem('theme', dark ? 'light' : 'dark'); setDark(!dark); };
+  const toggle = () => {
+    try { localStorage.setItem('theme', dark ? 'light' : 'dark'); } catch { /* storage blocked: the choice lasts until reload */ }
+    setDark(!dark);
+  };
   return [dark, toggle] as const;
 };
