@@ -4,10 +4,14 @@ type LonLat = [number, number];
 const RAD = Math.PI / 180;
 
 /**
- * Where the sun is overhead: the month's declination (sunLat), 45° west of the view centre. The camera stays put
- * relative to the sun, as it would in space, so the centre always sits in mid-afternoon and dusk crosses the visible face.
+ * Where the sun is overhead: at the month's declination (sunLat), over the longitude where it's noon at `at` (UTC), so the night
+ * side is fixed to the Earth and turns with the globe. ponytail: ignores the equation of time (sundials run up to 16 min, 4°,
+ * off the clock); add it if the terminator ever needs to be exact.
  */
-export const subsolar = (dec: number, centreLon: number): LonLat => [centreLon - 45, dec];
+export const subsolar = (dec: number, at: Date): LonLat => {
+  const h = at.getUTCHours() + at.getUTCMinutes() / 60 + at.getUTCSeconds() / 3600;
+  return [((((180 - 15 * h) % 360) + 540) % 360) - 180, dec];
+};
 
 /** Great-circle angle in degrees. */
 export const angle = ([l1, p1]: LonLat, [l2, p2]: LonLat) =>

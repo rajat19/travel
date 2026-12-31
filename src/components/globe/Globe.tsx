@@ -60,7 +60,7 @@ export default function Globe(props: Props) {
   const s = useRef({
     deck: null as Deck<GlobeView> | null, w: 0, h: 0, layout: layout(1, 1, false), view: { ...HOME, zoom: 0 } as GlobeViewState, offset: 0, // the user's zoom on top of the layout's
     spin: !reduceMotion(), features: [] as Feature[], colours: [] as RGBA[], version: 0, sel: [] as Feature[],
-    dec: [sunLat, sunLat], d0: 0, theme: {} as Record<string, RGBA>, themed: '', render: () => {},
+    dec: [sunLat, sunLat], d0: 0, minute: 0, sunKey: '', night: [] as number[][][], sunLine: [] as number[][][], theme: {} as Record<string, RGBA>, themed: '', render: () => {},
   }).current;
 
   useEffect(() => { s.features = places.map((p) => forGlobe(p.feature)); s.render(); }, [places, s]);
@@ -121,6 +121,13 @@ export default function Globe(props: Props) {
       if (!s.deck || !s.w) return;
       const now = performance.now(), t = s.theme, still = reduceMotion();
       const dec = s.dec[0] + (s.dec[1] - s.dec[0]) * ease((now - s.d0) / TWEEN);
+      // The night moves only with the sun (a minute's turn of the Earth, or a new month), so it isn't rebuilt while the globe spins.
+      const sunKey = `${dec}|${s.minute}`;
+      if (sunKey !== s.sunKey) {
+        s.sunKey = sunKey;
+        s.night = [nightRing(subsolar(dec, new Date())).map(([x, y]) => [x, y, LIFT])];
+        s.sunLine = [Array.from({ length: 361 }, (_, i) => [i - 180, dec, LIFT])];
+      }
       s.deck.setProps({
         views: new GlobeView({ id: 'globe', ...s.layout.box, controller: { inertia: still ? false : 300, keyboard: false } }),
         viewState: s.view,
@@ -134,20 +141,22 @@ export default function Globe(props: Props) {
             updateTriggers: { getFillColor: s.version, getLineColor: s.themed },
             transitions: { getFillColor: still ? 0 : { duration: TWEEN, easing: ease } },
           }),
-          new SolidPolygonLayer({ id: 'night', data: [nightRing(subsolar(dec, s.view.longitude)).map(([x, y]) => [x, y, LIFT])], getPolygon: (d) => d, getFillColor: t.night }),
-          new PathLayer({ id: 'sun', data: [Array.from({ length: 361 }, (_, i) => [i - 180, dec, LIFT])], getPath: (d) => d, getColor: t.accent, widthUnits: 'pixels', getWidth: 1.6 }),
+          new SolidPolygonLayer({ id: 'night', data: s.night, getPolygon: (d) => d, getFillColor: t.night }),
+          new PathLayer({ id: 'sun', data: s.sunLine, getPath: (d) => d, getColor: t.accent, widthUnits: 'pixels', getWidth: 1.6 }),
           new GeoJsonLayer({ id: 'selected', data: s.sel, filled: false, getLineColor: t.ink, lineWidthUnits: 'pixels', getLineWidth: 2.4 }),
         ],
       });
     };
 
-    // The loop turns the globe, moves the sun between months and picks up theme changes; deck draws when its props change.
+    // The loop turns the globe, moves the sun (between months, and with the clock) and picks up theme changes; deck draws when its props change.
     let raf = 0, last = performance.now(), looked = -Infinity;
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
       const dt = Math.min(64, now - last);
       last = now;
       let dirty = now - s.d0 < TWEEN;
+      const minute = Math.floor(Date.now() / 60000);
+      if (minute !== s.minute) { s.minute = minute; dirty = true; } // the Earth turns a quarter of a degree a minute under the sun
       if (now - looked > 250) { // reading styles forces a style recalc, so only a few times a second
         looked = now;
         const style = getComputedStyle(root), v = (k: string) => style.getPropertyValue(k).trim(), dark = root.classList.contains('dark');
