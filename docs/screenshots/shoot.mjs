@@ -14,7 +14,8 @@ const OUT = new URL('.', import.meta.url).pathname;
 const DESKTOP = { width: 1280, height: 800, scale: 1, mobile: false };
 const PHONE = { width: 390, height: 844, scale: 2, mobile: true };
 
-// Each shot is a deep link; `js` runs after load (open a <details>, scroll a panel).
+// Each shot is a deep link; `js` runs after load (open a <details>, scroll a panel, type a trip search).
+const TYPE = `const i = document.querySelector('.f-search input'); i.value = 'warm beach in Feb, visa-free for Indians, under 8h flight'; i.form.requestSubmit()`;
 const SHOTS = [
   { name: 'hero', path: '/?layer=best&m=4', ...DESKTOP, scheme: 'light' },
   { name: 'climate', path: '/?layer=temp&m=1', ...DESKTOP, scheme: 'light' },
@@ -22,6 +23,8 @@ const SHOTS = [
   { name: 'passport-power', path: '/?layer=visa&p=IND&p2=USA', ...DESKTOP, scheme: 'light', js: `document.querySelector('.pp-sub summary').click()` },
   { name: 'finder', path: '/?layer=best&m=4&p=IND&f=1&fm=4&flo=20&fhi=30&fv=free.voa', ...DESKTOP, scheme: 'light' },
   { name: 'weather-twin', path: '/?layer=best&m=4&f=1&fw=JPN&fwa=4&fwb=10', ...DESKTOP, scheme: 'light', js: `document.querySelector('.f-twin').scrollIntoView()` },
+  { name: 'nl-search', path: '/?layer=best&m=2&f=1', ...DESKTOP, scheme: 'light', js: TYPE },
+  { name: 'nl-search-phone', path: '/?layer=best&m=2&f=1', ...PHONE, scheme: 'dark', js: TYPE },
   { name: 'drawer', path: '/?layer=best&m=4&c=JPN', ...DESKTOP, scheme: 'light' },
   { name: 'bottom-sheet', path: '/?layer=best&m=4&c=JPN', ...PHONE, scheme: 'light' },
   { name: 'country-page', path: '/country/aus/?m=10', ...DESKTOP, height: 1500, scheme: 'light' },
