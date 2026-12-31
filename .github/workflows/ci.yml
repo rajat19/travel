@@ -19,5 +19,7 @@ jobs:
       - run: npm ci --ignore-scripts
       - name: Validate data/ against the schema
         run: npm run validate-data
+      - run: npm run typecheck
+      - run: npm run lint
       - run: npm test
       - run: npm run build

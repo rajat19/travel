@@ -1,9 +1,12 @@
 import { useState, useEffect } from 'react';
 import { feature } from 'topojson-client';
-import { WorldData } from '@/types';
+import type { GeometryCollection, Topology } from 'topojson-specification';
+import type { FeatureCollection } from 'geojson';
+
+type Atlas = Topology<{ countries: GeometryCollection<{ name: string }> }>;
 
 export const useWorldData = () => {
-  const [worldData, setWorldData] = useState<WorldData | null>(null);
+  const [worldData, setWorldData] = useState<FeatureCollection | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -11,9 +14,9 @@ export const useWorldData = () => {
     const loadWorldData = async () => {
       try {
         setLoading(true);
-        const world = await import('world-atlas/countries-50m.json');
-        const countries = feature(world, world.objects.countries);
-        setWorldData(countries);
+        // JSON imports type `type` as string, not the literal 'Topology'.
+        const world = (await import('world-atlas/countries-50m.json')).default as unknown as Atlas;
+        setWorldData(feature(world, world.objects.countries));
         setError(null);
       } catch (err) {
         console.error('Error loading world data:', err);

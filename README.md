@@ -4,45 +4,37 @@
 
 The website was designed over [Lovable](https://lovable.dev) and then modified locally
 
-Provides user a world map that showcases:
-- **Weather data**: Temperature, rainfall, and best time to visit each country by month
-- **Visa requirements**: Interactive visa requirement visualization for 199 countries
+A full-screen world map of travel seasons, live at https://rajat19.github.io/travel/:
+- **Climate by month**: day and night temperature, rainfall and the best time to visit for 234 countries
+- **Visa rules**: where each of 199 passports gets in visa-free, on arrival, by eVisa or with a visa
+
+It is a static site: all data ships as JSON under `public/data/v1/`, with no backend.
 
 _Note: The map used might not be 100% correct as rendered via libraries. Don't sue me if you find country of your map not correct_
 
 ## Features
 
-### 🌡️ Climate Visualization
-- Temperature maps (hot to cold gradient)
-- Rainfall maps (dry to wet gradient)
-- Best time to visit recommendations
-- Monthly climate data for travel planning
-
-### 🛂 Visa Requirements
-- Search and select passport country
-- Search and select destination country
-- Visual map showing visa requirements globally
-- Color-coded categories: Visa-free, Visa on arrival, eVisa, Visa required, No admission
-- Detailed visa information for country pairs
-- Based on [Passport Index Dataset](https://github.com/ilyankou/passport-index-dataset)
+- **Layers**: temperature, rainfall, best time and visa, switched from the command bar or with `1`–`4`.
+- **Year dial**: drag it, press `←`/`→` or hit play to move through the months. The page palette and the "sun overhead" line follow the month.
+- **Country drawer**: click a country (a bottom sheet on phones) for this month's numbers, a 12-month chart, regions and the entry rule for your passport. Back or `Esc` closes it.
+- **Legends you can scrub** to spotlight matching countries, with live counts.
+- **Dark mode** follows the OS, with a toggle. Colour scales are colour-blind safe.
+- **Shareable URLs**: the view lives in the query string, e.g. `?layer=best&m=3&p=IND&c=JPN`.
 
 ## What technologies are used for this project?
 
 This project is built with:
 
-- Vite
-- TypeScript
-- React
+- Vite, React 18, TypeScript and React Router 7
 - Tailwind CSS
+- D3 (`d3-geo`, `d3-zoom`) drawing an SVG map from world-atlas TopoJSON
 - zod (schema check for `data/`)
-- D3.js (map projections and visualizations)
-- world-atlas (GeoJSON data)
  
 ## Getting Started
  
 ### Prerequisites
  
-- Node.js 18+ and npm 9+
+- Node.js 20.19+ or 22.12+ (Vite 7's minimum; CI uses 22)
  
 ### Installation
  
@@ -95,26 +87,31 @@ This uses `gh-pages` package to deploy the `dist/` folder.
  
 ## Available Scripts
  
-- `dev`: Start the Vite dev server
-- `build`: Production build, then `build:pages`
-- `build:pages`: Write the static country pages, OG share images, `404.html` and `sitemap.xml` into `dist/`
+- `dev`: Build the data, then start the Vite dev server
+- `build`: Build the data, make a production build, then run `build:pages`
 - `build:dev`: Development-mode build
-- `preview`: Preview the production build locally
-- `lint`: Run ESLint
-- `test`: Run `scripts/*.test.ts` with Node's test runner
-- `validate-data`: Schema-check `data/` (also runs in CI)
+- `build:data`: Validate `data/` and write `public/data/v1/`
+- `build:pages`: Write the static country pages, OG share images, `404.html` and `sitemap.xml` into `dist/`
+- `validate-data`: Schema-check `data/` without writing anything
+- `build:climate`: Recompute `data/climate.json` and `data/climate_regions.json` from the raw climate datasets (downloads ~420 MB once)
 - `review-climate`: Ask a local Ollama model to review `data/climate.json`
+- `typecheck`: Run `tsc` over the app and the Vite config
+- `lint`: Run ESLint
+- `test`: Run `scripts/*.test.ts` and the passport and finder checks with Node's test runner
+- `preview`: Preview the production build locally
 - `deploy`: Publish `dist/` to GitHub Pages (manual)
+
+CI runs `validate-data`, `typecheck`, `lint`, `test` and `build` on every pull request.
 
 ## Project Structure
 
 ```
 travel/
 ├── src/
-│   ├── components/        # React components
-│   │   ├── map/          # Map-related components
-│   │   ├── VisaSelector.tsx
-│   │   └── ...
+│   ├── components/
+│   │   ├── TourismDashboard.tsx  # Page state (URL), layers, keyboard
+│   │   ├── WorldMapSVG.tsx       # D3 map, zoom and fly-to
+│   │   └── map/                  # Command bar, legend, year dial, country drawer, theme
 │   ├── hooks/            # Custom React hooks
 │   ├── lib/              # Utility functions and data loaders
 │   │   ├── data.ts       # Loads public/data/v1/, country lookups
@@ -123,16 +120,20 @@ travel/
 │   └── types/            # TypeScript type definitions
 ├── data/                 # Source of truth, edited by hand or by scripts
 │   ├── countries.json    # Registry: iso2/iso3/numeric/name/aliases/centroid
-│   ├── climate.json      # Monthly climate per iso2 code
+│   ├── climate.json      # Monthly climate per iso2 code (generated by build:climate)
 │   ├── climate_regions.json  # Monthly climate per admin-1 region (9 large countries)
 │   └── visa_tidy_iso3.csv  # passport-index-dataset, synced weekly
 ├── scripts/
 │   ├── build_data.ts     # Validates data/ and writes public/data/v1/ (runs in build/dev)
+│   ├── build_climate.ts  # Computes the climate normals and best-time score
 │   ├── build_pages.ts    # Static /country/<iso3>/ pages and OG images (runs after vite build)
+│   ├── review_climate.ts # Optional Ollama sanity check of climate.json
 │   └── visa_diff.ts      # Per-passport changelog for the weekly visa PR
+├── docs/research/        # How the climate data was chosen and validated
+├── design/               # The three design prototypes and their screenshots
 └── .github/
     └── workflows/
-        ├── ci.yml        # validate-data + build on PRs
+        ├── ci.yml        # validate-data, typecheck, lint, test and build on PRs
         ├── deploy.yml    # GitHub Pages deploy
         └── update-visa-data.yml  # Weekly passport-index sync PR
 ```
@@ -143,6 +144,10 @@ travel/
 files to `public/data/v1/` (gitignored): `countries.json`, `climate.json`, `visa/{ISO3}.json`, one per
 passport, loaded only when that passport is picked, and `regions/{ISO3}.json`, loaded only by that country's
 page. `npm run validate-data` runs the check alone.
+
+Don't hand-edit `data/climate.json`: change `scripts/build_climate.ts` and run `npm run build:climate`.
+The best-time label comes from a 0–100 comfort score (best ≥ 70, okay ≥ 45). See
+[docs/research/climate-data.md](docs/research/climate-data.md) for sources, method and validation.
 
 ## Country pages
 
@@ -165,8 +170,9 @@ Contributions are welcome! To get started:
    npm run dev
    ```
 3. Make your changes, keeping code clear and typed. Prefer descriptive names and early returns.
-4. Run linting and ensure the app builds:
+4. Run the same checks as CI:
    ```bash
+   npm run typecheck
    npm run lint
    npm run build
    ```
@@ -180,7 +186,7 @@ Guidelines:
 
 ## Data Sources
 
-- **Climate Data**: `data/climate.json`, exported once from Firestore (`scripts/export_firestore.ts`)
+- **Climate Data**: 1991–2020 normals computed by `scripts/build_climate.ts` from [CRU TS 4.09](https://crudata.uea.ac.uk/cru/data/hrg/) (Open Government Licence), NOAA ERSST v5 and IBTrACS (public domain) and Natural Earth (public domain); sunshine is fitted to Meteostat station normals (CC BY 4.0)
 - **Visa Requirements**: [Passport Index Dataset](https://github.com/ilyankou/passport-index-dataset) (MIT License)
 - **Map Data**: [world-atlas](https://github.com/topojson/world-atlas) (ISC License)
  

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useNavigationType, useSearchParams } from 'react-router-dom';
 import { findCountry } from '@/lib';
 import { DEFAULT_FINDER, Finder, findPicks, readFinder, writeFinder } from '@/lib/finder';
 import { useDarkMode, useTourismData, useVisaData, useWorldData } from '@/hooks';
@@ -22,7 +22,17 @@ const focusPassport = () => {
 
 export const TourismDashboard: React.FC = () => {
   // URL state, e.g. ?layer=best&m=3&p=IND&c=JPN, so every view is a shareable link.
-  const [query, setQuery] = useSearchParams();
+  const [urlQuery, setQuery] = useSearchParams();
+  const navType = useNavigationType();
+  // Back from an open drawer lands on the entry from before it opened. Keep showing the month, layer and passport
+  // picked since, so that stale entry never renders (it would stop playback or flash the old month); the effect below writes them back.
+  const lastOpen = useRef<URLSearchParams | null>(null);
+  const query = useMemo(() => {
+    if (navType !== 'POP' || !lastOpen.current || urlQuery.get('c')) return urlQuery;
+    const kept = new URLSearchParams(lastOpen.current);
+    kept.delete('c');
+    return kept;
+  }, [urlQuery, navType]);
   // Only known values get through: `?layer=constructor`, `?m=2.5` or `?p=ind` must not break the view.
   const layer = (Object.keys(LAYERS) as Layer[]).find((k) => k === query.get('layer')) ?? 'best';
   const m = Math.min(12, Math.max(1, Math.trunc(Number(query.get('m'))) || new Date().getMonth() + 1));
@@ -33,18 +43,40 @@ export const TourismDashboard: React.FC = () => {
   const passport2Query = findCountry(query.get('p2') ?? '');
   const passport2 = passport && passport2Query?.passport && passport2Query.iso3 !== passport ? passport2Query.iso3 : '';
   const selected = findCountry(query.get('c') ?? '')?.iso3 ?? query.get('c') ?? '';
-  const update = useCallback((patch: Record<string, string | number>) => setQuery((prev) => {
+  const update = useCallback((patch: Record<string, string | number>, push = false) => setQuery((prev) => {
     const next = new URLSearchParams(prev);
     for (const [k, v] of Object.entries(patch)) {
       if (v) next.set(k, String(v));
       else next.delete(k);
     }
     return next;
-  }, { replace: true }), [setQuery]);
+  }, { replace: !push }), [setQuery]);
   // Where-to-go finder (#5): its state is the f-prefixed params, so a finder view is a shareable link too.
   const finder = useMemo(() => readFinder(query), [query]);
   const finderMonths = useMemo(() => (finder?.months.length ? finder.months : [m]), [finder, m]);
   const setFinder = useCallback((f: Finder | null) => update(writeFinder(f)), [update]);
+
+  // Opening a country pushes a history entry, so Back (or a phone's back gesture) closes the drawer instead of leaving the site.
+  // Closing steps back over that entry, once: a second close before Back lands must not step back again.
+  const navigate = useNavigate();
+  const drawerEntry = useRef<'pushed' | 'closing' | null>(null);
+  const select = useCallback((c: string, also: Record<string, string | number> = {}) => {
+    if (!c && drawerEntry.current) {
+      if (drawerEntry.current === 'pushed') navigate(-1);
+      drawerEntry.current = 'closing';
+      return;
+    }
+    if (c && !selected) drawerEntry.current = 'pushed';
+    update({ ...also, c }, !!c && !selected);
+  }, [selected, navigate, update]);
+  useEffect(() => {
+    if (urlQuery.get('c')) lastOpen.current = urlQuery;
+    else {
+      drawerEntry.current = null;
+      if (navType !== 'POP') lastOpen.current = null; // the kept params are in the URL now
+    }
+    if (query !== urlQuery) setQuery(query, { replace: true });
+  }, [urlQuery, query, navType, setQuery]);
 
   const { worldData, loading: worldLoading, error: worldError } = useWorldData();
   const { tourismData, loading: climateLoading, error: climateError } = useTourismData();
@@ -135,16 +167,24 @@ export const TourismDashboard: React.FC = () => {
   const setMonth = (next: number) => { setPlaying(false); update({ m: next }); };
 
   // The whole page takes the month's palette (index.css derives the dark variant).
+  // The first month applies at once; without this the page fades in from the stylesheet's January.
+  const painted = useRef(false);
   useEffect(() => {
-    const s = document.documentElement.style;
-    ['--m-a', '--m-b', '--m-accent', '--m-ink'].forEach((k, j) => s.setProperty(k, MONTH_PALETTE[m - 1][j]));
+    const root = document.documentElement;
+    if (!painted.current) root.style.transition = 'none';
+    ['--m-a', '--m-b', '--m-accent', '--m-ink'].forEach((k, j) => root.style.setProperty(k, MONTH_PALETTE[m - 1][j]));
+    if (!painted.current) {
+      getComputedStyle(root).getPropertyValue('--s-a'); // flush styles while transitions are off
+      root.style.transition = '';
+      painted.current = true;
+    }
   }, [m]);
 
   // Keyboard: 1–4 layers, ←/→ months, F the finder, Esc closes the drawer, then the finder.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.target as Element).closest?.('input, select, textarea, [role=slider]') || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.key === 'Escape') { if (selected) update({ c: '' }); else if (finder) setFinder(null); }
+      if (e.key === 'Escape') { if (selected) select(''); else if (finder) setFinder(null); }
       if (e.key === 'f' || e.key === 'F') setFinder(finder ? null : DEFAULT_FINDER);
       if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { setPlaying(false); update({ m: ((m - 1 + (e.key === 'ArrowRight' ? 1 : 11)) % 12) + 1 }); }
       const l = (Object.keys(LAYERS) as Layer[])[Number(e.key) - 1];
@@ -152,9 +192,13 @@ export const TourismDashboard: React.FC = () => {
     };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
-  }, [m, update, selected, finder, setFinder]);
+  }, [m, update, select, selected, finder, setFinder]);
 
   const place = places.find((p) => p.key === selected);
+  // A ?c= that matches no country on the map opens nothing. Drop it, so the next country opened gets its own history entry.
+  useEffect(() => {
+    if (places.length && selected && !place) update({ c: '' });
+  }, [places.length, selected, place, update]);
   const bestCount = useMemo(() => MONTHS.map((k) => tourismData.filter((c) => c.monthlyData[k]?.bestTime === 'best').length), [tourismData]);
   const dial = useMemo(() => {
     const c = place?.climate;
@@ -207,17 +251,17 @@ export const TourismDashboard: React.FC = () => {
         finder={finder} visible={!!finder && !place} months={finderMonths} m={m} picks={picks} countries={tourismData}
         passport={passport} passports={passports} onPassport={(p) => update({ p })}
         visaStatus={visaLoading ? 'Loading visa data…' : visa.passportError ? `Couldn't load this passport's visa data (${visa.passportError}), so visa isn't filtered.` : ''}
-        onChange={setFinder} onClose={() => setFinder(null)} onPick={(c, month) => { setPlaying(false); update({ c, m: month }); }}
+        onChange={setFinder} onClose={() => setFinder(null)} onPick={(c, month) => { setPlaying(false); select(c, { m: month }); }}
       />
       <CountryDrawer
         place={place} m={m} pal={pal} passportLabel={passportLabel}
         visa={visaOf(place)} visaLoading={visaLoading}
         visaDays={place?.iso3 ? visaDays?.[place.iso3] : undefined}
-        onClose={() => update({ c: '' })} onMonth={setMonth} passports={passports} onPassport={(p) => update({ p })}
+        onClose={() => select('')} onMonth={setMonth} passports={passports} onPassport={(p) => update({ p })}
       />
       <WorldMapSVG
         places={places} fills={fills} dimmed={dimmed} selected={selected} sunLat={sunLat(m)}
-        onSelect={(c) => update({ c })} onHover={setHover} tipRef={tipRef}
+        onSelect={select} onHover={setHover} tipRef={tipRef}
       />
       <div ref={tipRef} className={`map-tip glass${hovered ? ' on' : ''}`} role="tooltip">
         {hovered && <><b>{flag(hovered.iso2)} {hovered.name}</b><span>{formatValue(values[hover!], layer)}</span></>}

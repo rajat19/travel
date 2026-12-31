@@ -66,7 +66,8 @@ export const WorldMapSVG: React.FC<Props> = ({ places, fills, dimmed, selected, 
     });
     zoomRef.current = z;
     select(svg).call(z);
-    return () => { select(svg).on('.zoom', null); };
+    // Stop a running fly-to too: leaving the map mid-flight (e.g. "Open full page") would tick on with null refs.
+    return () => { select(svg).interrupt().on('.zoom', null); };
   }, []);
 
   // Reset the view on resize. Portrait phones start zoomed into the old world instead of a thin strip.
@@ -129,7 +130,8 @@ export const WorldMapSVG: React.FC<Props> = ({ places, fills, dimmed, selected, 
         }}
         onClick={(e) => {
           const i = indexOf(e);
-          if (i !== null) onSelect(places[i].key === selected ? '' : places[i].key);
+          // e.detail counts clicks: a double-click's second click would close the drawer the first one opened.
+          if (i !== null && e.detail < 2) onSelect(places[i].key === selected ? '' : places[i].key);
         }}
         onKeyDown={(e) => {
           const i = indexOf(e);
