@@ -126,7 +126,7 @@
   /* Year dial */
   .dial { position: fixed; z-index: 6; right: 24px; bottom: 24px; width: 248px; height: 248px; border-radius: 50%; touch-action: none; user-select: none; transition: right .4s cubic-bezier(.2, .8, .2, 1); }
   .drawer-open .dial { right: 420px; }
-  .dial svg { width: 100%; height: 100%; display: block; overflow: visible; cursor: grab; }
+  .dial svg { width: 100%; height: 100%; display: block; overflow: visible; cursor: grab; outline: none; } /* Chromium's SVG UA sheet rings any :focus, mouse included */
   .dial svg:focus-visible { outline: 2px solid var(--s-accent); outline-offset: 2px; border-radius: 50%; }
   .dial .bar { transition: d .6s ease, fill .6s ease; }
   .dial .track { fill: none; stroke: color-mix(in srgb, var(--s-ink) 10%, transparent); stroke-width: 20; }
