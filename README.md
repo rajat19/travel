@@ -76,14 +76,6 @@ The project is configured to automatically deploy to GitHub Pages when you push 
 3. Push to `main` branch - deployment happens automatically!
 
 The site will be available at: `https://rajat19.github.io/travel/`
-
-#### Manual Deployment
-
-```bash
-npm run deploy
-```
-
-This uses `gh-pages` package to deploy the `dist/` folder.
  
 ## Available Scripts
  
@@ -99,7 +91,6 @@ This uses `gh-pages` package to deploy the `dist/` folder.
 - `lint`: Run ESLint
 - `test`: Run `scripts/*.test.ts` and the passport and finder checks with Node's test runner
 - `preview`: Preview the production build locally
-- `deploy`: Publish `dist/` to GitHub Pages (manual)
 
 CI runs `validate-data`, `typecheck`, `lint`, `test` and `build` on every pull request.
 
