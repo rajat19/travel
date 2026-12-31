@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import type { CountryData, MonthData } from '../src/types';
-import { DEFAULT_FINDER, continentOf, findPicks, findTwins, readFinder, whyLine, writeFinder } from '../src/lib/finder';
-import { MONTHS } from '../src/lib/data';
+import { DEFAULT_FINDER, continentOf, findPicks, findTwins, fitsVisa, readFinder, together, whyLine, writeFinder } from '../src/lib/finder';
+import { MONTHS, type VisaFile } from '../src/lib/data';
 
 const json = (f: string) => JSON.parse(readFileSync(new URL(`../data/${f}`, import.meta.url), 'utf8'));
 const registry: { iso2: string; iso3: string; name: string; centroid: [number, number] }[] = json('countries.json');
@@ -24,9 +24,9 @@ const world = [
   country('RU', 'RUS', {}), // visa required
   country('MA', 'MAR', { score: 60 }), // visa-free but only 14 days
 ];
-const visa = { passport: 'IND', requirements: { PRT: 'free', ESP: 'evisa', NOR: 'free', THA: 'voa', JPN: 'evisa', RUS: 'sticker', MAR: 'free' }, days: { PRT: 90, MAR: 14 } } as const;
+const visa: VisaFile = { passport: 'IND', requirements: { PRT: 'free', ESP: 'evisa', NOR: 'free', THA: 'voa', JPN: 'evisa', RUS: 'sticker', MAR: 'free' }, days: { PRT: 90, MAR: 14 } };
 const f = { ...DEFAULT_FINDER, rainMax: 100, humidityMax: 70, minDays: 30 };
-const picks = findPicks(world, f, [5, 6], { ...visa, requirements: { ...visa.requirements }, days: { ...visa.days } });
+const picks = findPicks(world, f, [5, 6], visa);
 assert.deepEqual(picks.map((p) => [p.country.code, p.month]), [['ES', 6], ['PT', 5]]);
 assert.equal(whyLine(picks[1], f, true), 'May: 25°C, dry, 50% humidity, visa-free 90 days');
 assert.equal(whyLine(picks[0], { ...f, humidityMax: null }, false), '25°C, dry, eVisa');
@@ -34,6 +34,15 @@ assert.equal(whyLine(picks[0], { ...f, humidityMax: null }, false), '25°C, dry,
 assert.equal(findPicks(world, { ...f, humidityMax: null }, [5]).length, 5);
 assert.deepEqual(findPicks(world, { ...f, continent: 'as' }, [5]).map((p) => p.country.code), []);
 assert.deepEqual(findPicks(world, { ...f, continent: 'af', humidityMax: null }, [5]).map((p) => p.country.code), ['MA']);
+// Two passports (p2): the map's weaker-of-the-two entry plus the shorter visa-free stay; neither home counts as home.
+const gbr: VisaFile = { passport: 'GBR', requirements: { PRT: 'free', ESP: 'free', NOR: 'free', THA: 'free', JPN: 'free', RUS: 'evisa', MAR: 'free', IND: 'evisa' }, days: { PRT: 30, NOR: 90 } };
+const both = together(visa, gbr);
+assert.deepEqual(both.requirements, { PRT: 'free', ESP: 'evisa', NOR: 'free', THA: 'voa', JPN: 'evisa', RUS: 'sticker', MAR: 'free', IND: 'evisa' });
+assert.deepEqual(both.days, { PRT: 30, NOR: 90, MAR: 14 });
+assert.equal(fitsVisa('IND', DEFAULT_FINDER, both), 'evisa');
+assert.deepEqual(findPicks(world, { ...f, minDays: 60 }, [5, 6], visa).map((p) => p.country.code), ['ES', 'PT']);
+assert.deepEqual(findPicks(world, { ...f, minDays: 60 }, [5, 6], both).map((p) => p.country.code), ['ES']); // Portugal: 30 days together
+assert.equal(whyLine(findPicks(world, f, [5], both).find((p) => p.iso3 === 'PRT')!, f, false), '25°C, dry, 50% humidity, visa-free 30 days');
 
 // URL state survives a round trip, and junk falls back to the defaults.
 const q = (s: string) => new URLSearchParams(s);

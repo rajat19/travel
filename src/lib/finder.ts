@@ -1,6 +1,7 @@
 // Where-to-go finder (#5): URL state, hard filters, ranking and weather twins. Pure; scripts/check_finder.ts runs it.
 import type { CountryData, MonthData } from '@/types';
 import { MONTHS, type VisaFile } from './data';
+import { intersect } from './passport';
 
 export type VisaOk = 'free' | 'voa' | 'evisa';
 export const VISA_OK: VisaOk[] = ['free', 'voa', 'evisa'];
@@ -115,6 +116,20 @@ export const fitsVisa = (iso3: string, f: Finder, v?: VisaFile): Pick['visa'] | 
   // A visa-free entry without a stated limit passes the minimum (the dataset leaves it out for open borders).
   if (kind === 'free' && f.minDays && (v.days[iso3] ?? Infinity) < f.minDays) return null;
   return kind;
+};
+
+/**
+ * Two passports travelling together (p2): the map's `intersect` (the weaker entry per destination) plus the shorter
+ * visa-free stay. Its passport matches no country, so no destination counts as home for both.
+ */
+export const together = (a: VisaFile, b: VisaFile): VisaFile => {
+  const requirements = intersect(a, b);
+  const days: Record<string, number> = {};
+  for (const dest of Object.keys(requirements)) {
+    const stay = Math.min(a.days[dest] ?? Infinity, b.days[dest] ?? Infinity);
+    if (requirements[dest] === 'free' && stay < Infinity) days[dest] = stay;
+  }
+  return { passport: `${a.passport}+${b.passport}`, requirements, days };
 };
 
 /** The ranking, in one place: comfort score of the best fitting month, then sunshine, then name. RANKING explains it in the UI. */

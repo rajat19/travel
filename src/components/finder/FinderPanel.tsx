@@ -15,7 +15,7 @@ interface Props {
   countries: CountryData[];
   passport: string;
   passports: PassportOption[];
-  visaStatus: string; // '' when the passport's visa data is ready (or no passport)
+  visaStatus: string; // a note on the visa data: loading, failed, or two passports combined; '' when none
   onChange: (f: Finder) => void;
   onClose: () => void;
   onPassport: (iso3: string) => void;

@@ -13,7 +13,7 @@ interface Props {
   dark: boolean;
   onToggleDark: () => void;
   globe: boolean;
-  onGlobe: () => void;
+  onGlobe?: () => void; // absent on layers the globe can't show
   finderOpen: boolean;
   onFinder: () => void;
   children?: React.ReactNode; // shown right after the passport picker (the passport's rank)
@@ -44,9 +44,11 @@ export const CommandBar: React.FC<Props> = ({ layer, onLayer, passport, passport
     <button type="button" className="finder" aria-pressed={finderOpen} onClick={onFinder} aria-label="Where should I go?" title="Tell us what you want, we find where and when (F)">
       ✦ <span>Where should I go?</span>
     </button>
-    <button type="button" className="icon-btn" onClick={onGlobe} aria-label={globe ? 'Show the flat map' : 'Show a globe'} title={globe ? 'Flat map' : 'Globe'}>
-      {globe ? <MapIcon size={16} /> : <GlobeIcon size={16} />}
-    </button>
+    {onGlobe && (
+      <button type="button" className="icon-btn" onClick={onGlobe} aria-label={globe ? 'Show the flat map' : 'Show a globe'} title={globe ? 'Flat map' : 'Globe'}>
+        {globe ? <MapIcon size={16} /> : <GlobeIcon size={16} />}
+      </button>
+    )}
     <button type="button" className="icon-btn" onClick={onToggleDark} aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}>
       {dark ? <Sun size={16} /> : <Moon size={16} />}
     </button>
