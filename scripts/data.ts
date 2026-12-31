@@ -54,6 +54,14 @@ export const Climate = z.record(Code2, z.strictObject({
   })).optional(),
 }));
 
+// data/climate_regions.json from scripts/build_climate.ts: admin-1 regions keyed by ISO 3166-2
+// (Natural Earth's own id where a region has none, e.g. AUS-1932 Jervis Bay).
+export const Regions = z.record(z.string().regex(/^[A-Z]{2,3}-[A-Z0-9]{1,4}$/), z.strictObject({
+  country: Code2,
+  name: z.string().min(1),
+  monthlyData: Monthly,
+}));
+
 const Requirement = z.string().refine(v => normalizeVisaRequirement(v).category !== 'other', {
   message: 'unknown requirement; teach normalizeVisaRequirement in src/lib/visa.ts about it',
 });
@@ -119,17 +127,18 @@ export const visaByPassport = (rows: [string, string, string][]) => {
 export const loadData = () => {
   const registry = readJson(Registry, 'data/countries.json');
   const climate = readJson(Climate, 'data/climate.json');
+  const regions = readJson(Regions, 'data/climate_regions.json');
   const visa = readVisaCsv('data/visa_tidy_iso3.csv');
   const unlocks = readJson(VisaUnlocks, 'data/visa_unlocks.json');
   const changes = readJson(VisaChanges, 'data/visa_changes.json');
   const iso2 = new Set(registry.map(c => c.iso2));
   const iso3 = new Set(registry.map(c => c.iso3));
   const missing = new Set([
-    ...Object.keys(climate).filter(c => !iso2.has(c)),
+    ...[...Object.keys(climate), ...Object.values(regions).map(r => r.country)].filter(c => !iso2.has(c)),
     ...visa.flatMap(([p, d]) => [p, d]).filter(c => !iso3.has(c)),
     ...unlocks.flatMap(u => [u.destination, ...(u.passports ?? [])]).filter(c => !iso3.has(c)),
     ...changes.flatMap(r => r.changes.flatMap(c => [c.passport, c.destination])).filter(c => !iso3.has(c)),
   ]);
   if (missing.size) throw new Error(`Codes missing from data/countries.json: ${[...missing].join(', ')}`);
-  return { registry, climate, visa, unlocks, changes };
+  return { registry, climate, regions, visa, unlocks, changes };
 };

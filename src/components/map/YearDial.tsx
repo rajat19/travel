@@ -1,6 +1,6 @@
 import React, { useRef } from 'react';
 import { Pause, Play } from 'lucide-react';
-import { MONTHS, OPPOSITE, SEASON } from './theme';
+import { MONTHS, OPPOSITE, SEASON, pt, sector } from './theme';
 
 interface Props {
   m: number;
@@ -12,9 +12,6 @@ interface Props {
 }
 
 const R = 130, TRACK = 80, BAR0 = 96, BARMAX = 30, SEG = (2 * Math.PI) / 12;
-const pt = (r: number, a: number) => `${r * Math.sin(a)},${-r * Math.cos(a)}`;
-const sector = (r0: number, r1: number, a0: number, a1: number) =>
-  `M${pt(r1, a0)}A${r1},${r1} 0 0 1 ${pt(r1, a1)}L${pt(r0, a1)}A${r0},${r0} 0 0 0 ${pt(r0, a0)}Z`;
 
 /** Circular year: drag the knob (or anywhere on the ring), use arrow keys, or press play to spin through the months. */
 export const YearDial: React.FC<Props> = ({ m, onMonth, playing, onTogglePlay, bars, caption }) => {
