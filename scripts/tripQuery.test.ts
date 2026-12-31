@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type { CountryEntry } from '../src/lib/data';
-import { DEFAULT_FINDER, type Finder } from '../src/lib/finder';
+import { DEFAULT_FINDER, VISA_OK, type Finder } from '../src/lib/finder';
 import { parseTripQuery } from '../src/lib/tripQuery';
 
 // The built registry marks passports with visa data; rebuild that flag from the visa table, as scripts/build_data.ts does.
@@ -39,6 +39,10 @@ const CASES: [string, Want][] = [
   ['Chinese food in Italy', { ignored: ['Chinese food in Italy'] }],
   ['for Dutch citizens and Belgians', { passport: 'NLD', ignored: ['Belgians'] }],
   ['from Greenland, South Africa in June', { months: [6], ignored: ['Greenland', 'South Africa'] }],
+  // Accepting a visa you must apply for means accepting every easier entry; "no visa required" still means visa-free only.
+  ['warm in May, any visa, Indian passport', { months: [5], tempMin: 22, tempMax: 32, visa: VISA_OK, passport: 'IND' }],
+  ["need a visa is fine, don't mind visas, happy to get a visa for Europe in June", { months: [6], continent: 'eu', visa: VISA_OK }],
+  ["no visa required, don't need a visa, for Brits", { visa: ['free'], passport: 'GBR' }],
   ['', {}],
 ];
 
@@ -55,4 +59,5 @@ test('understood chips for the issue example', () => {
   const r = parseTripQuery('warm beach in Feb, visa-free for Indians, under 8h flight', registry, NOW);
   assert.deepEqual(r.understood, ['Feb', '22–32°C', 'India passport', 'Visa-free']);
   assert.deepEqual(parseTripQuery('rainy season, visa on arrival', registry, NOW).understood, ['Any rain', 'Visa-free or visa on arrival']);
+  assert.deepEqual(parseTripQuery('any visa', registry, NOW).understood, ['Any visa, including visa required']);
 });

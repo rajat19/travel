@@ -127,7 +127,10 @@ export const parseTripQuery = (text: string, registry: CountryEntry[], now = new
     // Entry. Visa-free always passes: anyone fine with a visa on arrival is fine with none.
     [/\b(?:visas? on arrival|voa|arrival visas?)\b/gi, () => { visa.add('voa'); }],
     [/\b(?:e[- ]?visas?|online visas?|electronic visas?)\b/gi, () => { visa.add('evisa'); }],
-    [/\b(?:visa[- ]?free|visa[- ]exempt|no visas?(?:\s+(?:needed|required))?|without (?:a )?visa)\b/gi, () => { visa.add('free'); }],
+    [/\b(?:visa[- ]?free|visa[- ]exempt|no visas?(?:\s+(?:needed|required))?|without (?:a )?visa|(?:don'?t|do not) need (?:a )?visas?)\b/gi, () => { visa.add('free'); }],
+    // After the visa-free rule, so "no visa required" and "don't need a visa" never get here. Fine with a visa = fine with every easier entry.
+    [/\b(?:any (?:kind of |type of )?visas?|visas? (?:is |are )?(?:required|needed)|needs? an? visas?|(?:happy|willing|ok|okay|fine|glad) (?:to )?(?:get|getting|apply for|applying for) an? visas?|(?:don'?t|do not) mind (?:getting |applying for )?(?:an? |the )?visas?|visas? (?:is |are )?(?:fine|ok|okay)|(?:sticker|embassy) visas?)\b/gi,
+      () => { (['voa', 'evisa', 'sticker'] as const).forEach((v) => visa.add(v)); }],
     // Passport: "passport from India", "from the UK", "Japan passport", "US citizens", "Indians", "for an Indian".
     [new RegExp(String.raw`\b(?:(?:${HOLDER})\s+(?:of|from)|from)\s+(?:the\s+)?(${NAMES})(?!\w)`, 'gi'), ([, n]) => setPassport(byName.get(n.toLowerCase()))],
     [new RegExp(String.raw`\b(${NAMES})\s+(?:${HOLDER})\b`, 'gi'), ([, n]) => setPassport(byName.get(n.toLowerCase()))],
@@ -168,7 +171,10 @@ export const parseTripQuery = (text: string, registry: CountryEntry[], now = new
   if (set.has('rainMax')) understood.push(f.rainMax === null ? 'Any rain' : f.rainUnit === 'mm' ? `Rain ≤ ${f.rainMax} mm` : `≤ ${f.rainMax} rainy days`);
   if (set.has('humidityMax')) understood.push(`Humidity ≤ ${f.humidityMax}%`);
   if (passport) understood.push(`${passport.name} passport`);
-  if (set.has('visa')) understood.push(f.visa.map((v) => ({ free: 'visa-free', voa: 'visa on arrival', evisa: 'eVisa' })[v]).join(' or ').replace(/^v/, 'V'));
+  if (set.has('visa')) {
+    understood.push(f.visa.includes('sticker') ? 'Any visa, including visa required'
+      : f.visa.map((v) => ({ free: 'visa-free', voa: 'visa on arrival', evisa: 'eVisa', sticker: '' })[v]).join(' or ').replace(/^v/, 'V'));
+  }
   if (set.has('minDays')) understood.push(`Visa-free stay ≥ ${f.minDays} days`);
   if (set.has('continent')) understood.push(CONTINENTS[f.continent!]);
 
