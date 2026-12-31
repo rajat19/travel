@@ -279,7 +279,7 @@ export const TourismDashboard: React.FC = () => {
           : visa.passportError ? `Couldn't load this passport's visa data (${visa.passportError}), so visa isn't filtered.`
           : visa2.passportError ? `Couldn't load the second passport's visa data (${visa2.passportError}), so only yours is used.`
           : passport2Entry ? `Travelling with ${passport2Entry.name}: each place uses the weaker of the two passports, as on the map.` : ''}
-        onChange={setFinder} onClose={() => setFinder(null)} onPick={(c, month) => { setPlaying(false); select(c, { m: month }); }}
+        onChange={setFinder} onSearch={(f, p) => update({ ...writeFinder(f), ...(p && { p }) })} onClose={() => setFinder(null)} onPick={(c, month) => { setPlaying(false); select(c, { m: month }); }}
       />
       <CountryDrawer
         place={place} m={m} pal={pal} passportLabel={passportLabel}
