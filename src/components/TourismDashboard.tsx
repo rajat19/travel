@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useNavigationType, useSearchParams } from 'react-router-dom';
 import { findCountry } from '@/lib';
 import { DEFAULT_FINDER, Finder, findPicks, readFinder, writeFinder } from '@/lib/finder';
@@ -14,6 +14,10 @@ import {
 } from './map/theme';
 
 type Match = ((v: Value) => boolean) | null;
+// The canvas globe (#8) loads on demand behind ?view=globe. Without canvas, or if its chunk fails to load, the 2D map stands in.
+const Globe = lazy<typeof WorldMapSVG>(() => import('./globe/Globe').catch(() => ({ default: WorldMapSVG })));
+let canvas2d: boolean | undefined;
+const hasCanvas = () => (canvas2d ??= !!document.createElement('canvas').getContext?.('2d'));
 const focusPassport = () => {
   const el = document.getElementById('passport') as (HTMLSelectElement & { showPicker?: () => void }) | null;
   el?.focus();
@@ -43,6 +47,7 @@ export const TourismDashboard: React.FC = () => {
   const passport2Query = findCountry(query.get('p2') ?? '');
   const passport2 = passport && passport2Query?.passport && passport2Query.iso3 !== passport ? passport2Query.iso3 : '';
   const selected = findCountry(query.get('c') ?? '')?.iso3 ?? query.get('c') ?? '';
+  const globe = query.get('view') === 'globe' && hasCanvas();
   const update = useCallback((patch: Record<string, string | number>, push = false) => setQuery((prev) => {
     const next = new URLSearchParams(prev);
     for (const [k, v] of Object.entries(patch)) {
@@ -230,7 +235,7 @@ export const TourismDashboard: React.FC = () => {
       <CommandBar
         layer={layer} onLayer={(l) => update({ layer: l })}
         passport={passport} passports={passports} onPassport={(p) => update({ p })}
-        dark={dark} onToggleDark={toggleDark}
+        dark={dark} onToggleDark={toggleDark} globe={globe} onGlobe={() => update({ view: globe ? '' : 'globe' })}
         finderOpen={!!finder} onFinder={() => setFinder(finder ? null : DEFAULT_FINDER)}
       >
         <RankChip passport={passport} power={power} />
@@ -259,10 +264,16 @@ export const TourismDashboard: React.FC = () => {
         visaDays={place?.iso3 ? visaDays?.[place.iso3] : undefined}
         onClose={() => select('')} onMonth={setMonth} passports={passports} onPassport={(p) => update({ p })}
       />
-      <WorldMapSVG
-        places={places} fills={fills} dimmed={dimmed} selected={selected} sunLat={sunLat(m)}
-        onSelect={select} onHover={setHover} tipRef={tipRef}
-      />
+      {globe ? (
+        <Suspense fallback={null}>
+          <Globe places={places} fills={fills} dimmed={dimmed} selected={selected} sunLat={sunLat(m)} onSelect={select} onHover={setHover} tipRef={tipRef} />
+        </Suspense>
+      ) : (
+        <WorldMapSVG
+          places={places} fills={fills} dimmed={dimmed} selected={selected} sunLat={sunLat(m)}
+          onSelect={select} onHover={setHover} tipRef={tipRef}
+        />
+      )}
       <div ref={tipRef} className={`map-tip glass${hovered ? ' on' : ''}`} role="tooltip">
         {hovered && <><b>{flag(hovered.iso2)} {hovered.name}</b><span>{formatValue(values[hover!], layer)}</span></>}
       </div>
