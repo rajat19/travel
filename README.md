@@ -96,10 +96,12 @@ This uses `gh-pages` package to deploy the `dist/` folder.
 ## Available Scripts
  
 - `dev`: Start the Vite dev server
-- `build`: Production build
+- `build`: Production build, then `build:pages`
+- `build:pages`: Write the static country pages, OG share images, `404.html` and `sitemap.xml` into `dist/`
 - `build:dev`: Development-mode build
 - `preview`: Preview the production build locally
 - `lint`: Run ESLint
+- `test`: Run `scripts/*.test.ts` with Node's test runner
 - `validate-data`: Schema-check `data/` (also runs in CI)
 - `review-climate`: Ask a local Ollama model to review `data/climate.json`
 - `deploy`: Publish `dist/` to GitHub Pages (manual)
@@ -122,9 +124,11 @@ travel/
 ├── data/                 # Source of truth, edited by hand or by scripts
 │   ├── countries.json    # Registry: iso2/iso3/numeric/name/aliases/centroid
 │   ├── climate.json      # Monthly climate per iso2 code
+│   ├── climate_regions.json  # Monthly climate per admin-1 region (9 large countries)
 │   └── visa_tidy_iso3.csv  # passport-index-dataset, synced weekly
 ├── scripts/
 │   ├── build_data.ts     # Validates data/ and writes public/data/v1/ (runs in build/dev)
+│   ├── build_pages.ts    # Static /country/<iso3>/ pages and OG images (runs after vite build)
 │   └── visa_diff.ts      # Per-passport changelog for the weekly visa PR
 └── .github/
     └── workflows/
@@ -136,8 +140,16 @@ travel/
 ## Data
 
 `data/` is the source of truth. `npm run build` and `npm run dev` validate it (zod) and write compact
-files to `public/data/v1/` (gitignored): `countries.json`, `climate.json`, and `visa/{ISO3}.json`, one per
-passport, loaded only when that passport is picked. `npm run validate-data` runs the check alone.
+files to `public/data/v1/` (gitignored): `countries.json`, `climate.json`, `visa/{ISO3}.json`, one per
+passport, loaded only when that passport is picked, and `regions/{ISO3}.json`, loaded only by that country's
+page. `npm run validate-data` runs the check alone.
+
+## Country pages
+
+`/country/<iso3>/` (lower-case, e.g. `/country/jpn/`) is a page per country. Other codes and names, such as
+`/country/JP` or `/country/japan`, redirect there. `npm run build` also prerenders every page into
+`dist/country/<iso3>/index.html` with its own title, description and OG/Twitter tags, plus a share image in
+`dist/og/<iso3>.png`, so deep links work on GitHub Pages and link previews show the country.
  
 ## Contributing
  

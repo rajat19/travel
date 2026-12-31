@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom';
 import { findCountry } from '@/lib';
 import { DEFAULT_FINDER, Finder, findPicks, readFinder, writeFinder } from '@/lib/finder';
-import { useTourismData, useVisaData, useWorldData } from '@/hooks';
+import { useDarkMode, useTourismData, useVisaData, useWorldData } from '@/hooks';
 import { usePassportPower } from '@/hooks/usePassportPower';
 import { intersect } from '@/lib/passport';
 import { WorldMapSVG } from './WorldMapSVG';
@@ -18,14 +18,6 @@ const focusPassport = () => {
   const el = document.getElementById('passport') as (HTMLSelectElement & { showPicker?: () => void }) | null;
   el?.focus();
   try { el?.showPicker?.(); } catch { /* not supported, or not from a user gesture */ }
-};
-
-/** Dark mode: the class is set before paint by index.html (saved choice, else the OS setting). */
-const useDarkMode = () => {
-  const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'));
-  useEffect(() => { document.documentElement.classList.toggle('dark', dark); }, [dark]);
-  const toggle = () => { localStorage.setItem('theme', dark ? 'light' : 'dark'); setDark(!dark); };
-  return [dark, toggle] as const;
 };
 
 export const TourismDashboard: React.FC = () => {

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { X } from 'lucide-react';
 import type { CountryData } from '@/types';
 import { BEST_LABEL, MONTHS, Palette, Place, VISA_LABEL, VisaKind, bestMonths, flag } from './theme';
@@ -75,6 +76,7 @@ export const CountryDrawer: React.FC<Props> = ({ place: current, m, pal, passpor
       opener.current = null;
     }
   }, [key]);
+  const passportParam = useSearchParams()[0].get('p');
   const month = MONTHS[m - 1];
   const c = place?.climate;
   const d = c?.monthlyData[month];
@@ -88,6 +90,11 @@ export const CountryDrawer: React.FC<Props> = ({ place: current, m, pal, passpor
             <div>
               <h2 ref={heading} tabIndex={-1}>{place.name}</h2>
               {c && <p className="sub">Best months: <b>{bestMonths(c)}</b></p>}
+              {place.iso3 && (
+                <Link className="open-page" to={`/country/${place.iso3.toLowerCase()}/?${new URLSearchParams(passportParam ? { m: String(m), p: passportParam } : { m: String(m) })}`}>
+                  Open full page →
+                </Link>
+              )}
             </div>
             <button type="button" className="close" onClick={onClose} aria-label="Close"><X size={20} /></button>
           </header>

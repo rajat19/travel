@@ -1,0 +1,96 @@
+/* Country page (/country/:iso), its prerendered fallback, and the drawer's link to it.
+   Bundled before index.css, so rules that override index.css classes need the extra class. */
+
+/* The map's body never scrolls; the page scrolls inside #root. */
+.cpage, .prerender { height: 100%; overflow-y: auto; }
+.cp-bar { position: sticky; top: 12px; z-index: 10; width: fit-content; margin: 12px auto 0; display: flex; align-items: center; gap: 12px;
+  padding: 8px 10px; border-radius: 20px; white-space: nowrap; }
+.cp-back { display: flex; align-items: center; gap: 6px; padding: 6px 12px 6px 8px; border-radius: 12px; font-weight: 500;
+  background: color-mix(in srgb, var(--s-ink) 8%, transparent); }
+.cp-main { max-width: 1120px; margin: 0 auto; padding: 20px 20px 48px; }
+.cp-status { margin: 20vh 0 0; text-align: center; font-family: theme('fontFamily.display'); font-size: 22px; }
+.cp-hero { display: flex; align-items: center; gap: 16px; margin: 8px 0 20px; }
+.cp-hero .flag { font-size: 60px; line-height: 1; }
+.cp-hero h1 { margin: 0; font-family: theme('fontFamily.display'); font-weight: 500; font-size: clamp(36px, 6vw, 64px); line-height: 1.05; letter-spacing: -.02em; }
+.cp-hero .sub { margin: 6px 0 0; font-size: 15px; opacity: .85; }
+.dark .cp-hero .sub b { color: var(--s-accent); }
+
+.cp-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.cp-year { grid-row: span 3; }
+.cp-card { padding: 18px 20px; border-radius: 24px; }
+.cp-main > .cp-card { margin-top: 16px; }
+.cp-card.cp-slot { background: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; border: 1.5px dashed color-mix(in srgb, var(--s-ink) 25%, transparent); }
+.cp-note { margin: 8px 0 0; font-size: 12px; opacity: .8; }
+
+/* The year */
+.cp-year-body { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px; align-items: center; }
+.cp-month-nav { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.cp-month-nav h2 { flex: 1; margin: 0; text-align: center; font-family: theme('fontFamily.display'); font-weight: 500; font-size: 22px; }
+.cp-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; margin: 14px 0 0; font-size: 13px; }
+.cp-stats dt { font-size: 11px; opacity: .7; }
+.cp-stats dd { margin: 0; font-weight: 600; }
+.ry { width: 100%; max-width: 460px; height: auto; margin: 0 auto; display: block; overflow: visible; }
+.ry text { fill: var(--s-ink); font-family: theme('fontFamily.sans'); }
+.ry-best { fill: var(--s-accent); opacity: .13; }
+.ry-sel { fill: none; stroke: var(--s-accent); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.ry-grid { fill: none; stroke: var(--s-ink); stroke-opacity: .12; }
+.ry-zero { stroke-opacity: .35; }
+.ry-rain { fill: #4393c3; opacity: .5; }
+.dark .ry-rain { fill: #3b8fd6; opacity: .75; }
+.ry-val { font-size: 11px; font-weight: 600; }
+.ry-val, .ry-tick { paint-order: stroke; stroke: var(--s-a); stroke-width: 3px; stroke-linejoin: round; }
+.ry-month { font-size: 13px; font-weight: 600; opacity: .7; }
+.ry .ry-month.on { fill: var(--s-accent); opacity: 1; }
+.ry-tick { font-size: 10px; opacity: .7; }
+.ry .ry-cm { font: 500 21px theme('fontFamily.display'); }
+.ry-cv { font-size: 12px; opacity: .85; }
+.ry-hit { fill: transparent; cursor: pointer; }
+.ry-hit:hover { fill: color-mix(in srgb, var(--s-ink) 6%, transparent); }
+.mini-key .k-temp { height: 8px; background: linear-gradient(90deg, #4575b4, #ffffbf, #d73027); }
+.dark .mini-key .k-temp { background: linear-gradient(90deg, #46039f, #d8576b, #f0f921); }
+.mini-key .k-best { height: 8px; background: var(--s-accent); opacity: .35; }
+
+/* Daylight */
+.cp-daylight { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; align-items: end; }
+.cp-daylight div { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.cp-daylight i { width: 100%; border-radius: 4px 4px 2px 2px; background: color-mix(in srgb, var(--s-accent) 40%, transparent); }
+.cp-daylight .on i { background: var(--s-accent); }
+.cp-daylight span { font-size: 10px; font-weight: 600; opacity: .7; }
+
+/* Tables */
+.cp-scroll { overflow-x: auto; }
+.cp-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.cp-table th, .cp-table td { padding: 6px 8px; text-align: left; white-space: nowrap; border-bottom: 1px solid color-mix(in srgb, var(--s-ink) 8%, transparent); }
+.cp-table thead th, .cp-heat thead th { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; opacity: .7; }
+.cp-table tbody th { font-weight: 600; }
+.cp-table tr.on { background: color-mix(in srgb, var(--s-accent) 12%, transparent); }
+.cp-heat { width: 100%; min-width: 300px; table-layout: fixed; border-collapse: separate; border-spacing: 2px; font-variant-numeric: tabular-nums; }
+.cp-heat thead th:first-child, .cp-heat tbody th { width: 32%; text-align: left; }
+.cp-heat tbody th { padding-right: 6px; font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cp-heat td { height: 24px; border-radius: 5px; text-align: center; font-size: 11px; font-weight: 600; }
+.cp-heat td.on { box-shadow: inset 0 0 0 2px var(--s-ink); }
+.cp-heat thead th.on { color: var(--s-accent); opacity: 1; }
+.cp-heat abbr { text-decoration: none; }
+
+/* The map drawer's link here */
+.open-page { display: inline-block; margin-top: 6px; font-size: 13px; font-weight: 600; color: var(--s-accent); text-decoration: underline; text-underline-offset: 3px; }
+
+/* Static content in dist/country/<iso>/index.html, until the app replaces it */
+.prerender { padding: 40px 20px; }
+.prerender > * { max-width: 760px; margin-left: auto; margin-right: auto; }
+.prerender h1 { margin-bottom: 8px; font: 500 48px/1.1 theme('fontFamily.display'); }
+.prerender table { width: 100%; margin: 16px auto; border-collapse: collapse; font-size: 13px; }
+.prerender th, .prerender td { padding: 4px 8px; text-align: left; border-bottom: 1px solid color-mix(in srgb, var(--s-ink) 10%, transparent); }
+.prerender a { text-decoration: underline; }
+
+@media (max-width: 900px) {
+  .cp-grid { grid-template-columns: minmax(0, 1fr); }
+  .cp-year { grid-row: auto; }
+}
+@media (max-width: 720px) {
+  .cp-bar { width: auto; margin: 8px 8px 0; gap: 8px; padding: 6px 8px; }
+  .cp-main { padding: 12px 12px 32px; }
+  .cp-hero .flag { font-size: 44px; }
+  .cp-card { padding: 14px; }
+  .cp-year-body { grid-template-columns: minmax(0, 1fr); }
+}

@@ -10,16 +10,17 @@
     "deploy": "gh-pages -d dist",
     "predev": "npm run build:data",
     "dev": "vite",
-    "build": "npm run build:data && vite build",
+    "build": "npm run build:data && vite build && npm run build:pages",
     "build:dev": "npm run build:data && vite build --mode development",
     "build:data": "node --import tsx scripts/build_data.ts",
     "build:climate": "node --import tsx scripts/build_climate.ts",
+    "build:pages": "node --import tsx scripts/build_pages.ts",
     "lint": "eslint .",
+    "test": "node --import tsx --test scripts/*.test.ts scripts/check_passport.ts scripts/check_finder.ts",
     "preview": "vite preview",
     "validate-data": "node --import tsx scripts/build_data.ts --check",
     "review-climate": "node --import tsx scripts/review_climate.ts",
-    "check:finder": "node --import tsx scripts/check_finder.ts",
-    "test": "node --import tsx scripts/check_passport.ts && npm run check:finder"
+    "check:finder": "node --import tsx scripts/check_finder.ts"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.56.2",
@@ -42,6 +43,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.9.0",
+    "@resvg/resvg-js": "^2.6.2",
     "@tailwindcss/typography": "^0.5.15",
     "@types/node": "^22.5.5",
     "@types/react": "^18.3.3",

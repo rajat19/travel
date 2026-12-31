@@ -96,6 +96,11 @@ export const MONTH_PALETTE = [
 export const SEASON = ['Winter', 'Winter', 'Spring', 'Spring', 'Spring', 'Summer', 'Summer', 'Summer', 'Autumn', 'Autumn', 'Autumn', 'Winter'];
 export const OPPOSITE: Record<string, string> = { Winter: 'Summer', Summer: 'Winter', Spring: 'Autumn', Autumn: 'Spring' };
 
+/** Polar geometry for the year rings: angle 0 is 12 o'clock, clockwise. */
+export const pt = (r: number, a: number) => `${r * Math.sin(a)},${-r * Math.cos(a)}`;
+export const sector = (r0: number, r1: number, a0: number, a1: number) =>
+  `M${pt(r1, a0)}A${r1},${r1} 0 0 1 ${pt(r1, a1)}L${pt(r0, a1)}A${r0},${r0} 0 0 0 ${pt(r0, a0)}Z`;
+
 /** Latitude where the sun is overhead at noon, mid-month (solar declination). */
 export const sunLat = (m: number) => 23.44 * Math.sin((2 * Math.PI * ((m - 1) * 30.4 + 15 - 80)) / 365);
 
