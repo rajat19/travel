@@ -1,9 +1,10 @@
 // Validate data/ and write compact static assets to public/data/v1/. `--check` only validates.
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
-import { loadData, visaByPassport } from './data';
+import { loadData, PassportRank, visaByPassport } from './data';
 import type { RegionFile } from '../src/lib/data';
+import { mobilityScore, rankPassports } from '../src/lib/passport';
 
-const { registry, climate, regions, visa } = loadData();
+const { registry, climate, regions, visa, unlocks, changes } = loadData();
 const passports = visaByPassport(visa);
 // One file per country, so a country page downloads only its own regions.
 const byCountry = new Map<string, RegionFile>();
@@ -29,4 +30,9 @@ write('climate.json', climate);
 for (const [iso3, file] of passports) write(`visa/${iso3}.json`, file);
 const iso3Of = new Map(registry.map(c => [c.iso2, c.iso3]));
 for (const [iso2, file] of byCountry) write(`regions/${iso3Of.get(iso2)}.json`, file.sort((a, b) => a.name.localeCompare(b.name)));
-console.log(`Wrote ${out}/ (countries.json, climate.json, ${passports.size} visa files, ${byCountry.size} region files)`);
+// Ranking needs every passport, and the app loads only one visa file, so it ships as its own small file.
+write('passport_rank.json', PassportRank.parse(rankPassports(Object.fromEntries(
+  [...passports].map(([iso3, f]) => [iso3, mobilityScore(f.requirements)])))));
+write('visa_unlocks.json', unlocks);
+write('visa_changes.json', changes); // ponytail: whole history; ship only recent runs if it ever gets big
+console.log(`Wrote ${out}/ (countries.json, climate.json, ${passports.size} visa files, ${byCountry.size} region files, passport_rank.json, visa_unlocks.json, visa_changes.json)`);

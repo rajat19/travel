@@ -16,11 +16,12 @@ interface Props {
   hoverValue: Value;
   onSpotlight: (match: Match) => void;
   onPickPassport: () => void;
+  children?: React.ReactNode; // extra controls under the legend, outside its live region
 }
 
 const TITLES: Record<Layer, string> = { temp: 'Daytime warmth', rain: 'Rainfall', best: 'Best time to go', visa: 'Visa access' };
 
-export const MapLegend: React.FC<Props> = ({ layer, month, pal, counts, climateCount, passportLabel, passportError, visaLoading, playing, hoverValue, onSpotlight, onPickPassport }) => {
+export const MapLegend: React.FC<Props> = ({ layer, month, pal, counts, climateCount, passportLabel, passportError, visaLoading, playing, hoverValue, onSpotlight, onPickPassport, children }) => {
   const [scrub, setScrub] = useState<number | null>(null);
   const continuous = layer === 'temp' || layer === 'rain';
   let body: React.ReactNode;
@@ -83,10 +84,13 @@ export const MapLegend: React.FC<Props> = ({ layer, month, pal, counts, climateC
   }
 
   return (
-    <section className="legend glass" aria-live={playing ? 'off' : 'polite'}>
-      <h3>{TITLES[layer]}{layer === 'visa' ? '' : ` · ${month}`}</h3>
-      {body}
-      {note && <p className="lg-note">{note} · <a href="https://github.com/rajat19/travel">GitHub</a></p>}
+    <section className="legend glass">
+      <div aria-live={playing ? 'off' : 'polite'}>
+        <h3>{TITLES[layer]}{layer === 'visa' ? '' : ` · ${month}`}</h3>
+        {body}
+        {note && <p className="lg-note">{note} · <a href="https://github.com/rajat19/travel">GitHub</a></p>}
+      </div>
+      {children}
     </section>
   );
 };

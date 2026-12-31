@@ -16,7 +16,7 @@
     "build:climate": "node --import tsx scripts/build_climate.ts",
     "build:pages": "node --import tsx scripts/build_pages.ts",
     "lint": "eslint .",
-    "test": "node --import tsx --test scripts/*.test.ts",
+    "test": "node --import tsx --test scripts/*.test.ts scripts/check_passport.ts",
     "preview": "vite preview",
     "validate-data": "node --import tsx scripts/build_data.ts --check",
     "review-climate": "node --import tsx scripts/review_climate.ts"
