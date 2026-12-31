@@ -4,7 +4,7 @@ import { loadData, PassportRank, visaByPassport } from './data';
 import type { RegionFile } from '../src/lib/data';
 import { mobilityScore, rankPassports } from '../src/lib/passport';
 
-const { registry, climate, regions, visa, unlocks, changes } = loadData();
+const { registry, climate, regions, visa, unlocks, changes, phenomena } = loadData();
 const passports = visaByPassport(visa);
 // One file per country, so a country page downloads only its own regions.
 const byCountry = new Map<string, RegionFile>();
@@ -12,7 +12,7 @@ for (const [code, { country, name, monthlyData }] of Object.entries(regions)) {
   if (!byCountry.has(country)) byCountry.set(country, []);
   byCountry.get(country)!.push({ code, name, monthlyData });
 }
-console.log(`data/ is valid: ${registry.length} countries, ${Object.keys(climate).length} with climate, ${passports.size} passports, ${Object.keys(regions).length} regions in ${byCountry.size} countries`);
+console.log(`data/ is valid: ${registry.length} countries, ${Object.keys(climate).length} with climate, ${passports.size} passports, ${Object.keys(regions).length} regions in ${byCountry.size} countries, ${phenomena.length} phenomena`);
 if (process.argv.includes('--check')) process.exit(0);
 
 const out = 'public/data/v1';
@@ -35,4 +35,5 @@ write('passport_rank.json', PassportRank.parse(rankPassports(Object.fromEntries(
   [...passports].map(([iso3, f]) => [iso3, mobilityScore(f.requirements)])))));
 write('visa_unlocks.json', unlocks);
 write('visa_changes.json', changes); // ponytail: whole history; ship only recent runs if it ever gets big
-console.log(`Wrote ${out}/ (countries.json, climate.json, ${passports.size} visa files, ${byCountry.size} region files, passport_rank.json, visa_unlocks.json, visa_changes.json)`);
+write('phenomena.json', phenomena);
+console.log(`Wrote ${out}/ (countries.json, climate.json, ${passports.size} visa files, ${byCountry.size} region files, passport_rank.json, visa_unlocks.json, visa_changes.json, phenomena.json)`);

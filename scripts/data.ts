@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { MONTHS, type VisaFile } from '../src/lib/data';
 import { normalizeVisaRequirement } from '../src/lib/visa';
 import { ISSUERS, type Issuer, type PassportRanks, type VisaChangeRun, type VisaUnlock } from '../src/lib/passport';
+import { KINDS, isOn, type Kind, type Phenomenon } from '../src/lib/phenomena';
 
 const Code2 = z.string().regex(/^[A-Z]{2}$/);
 const Code3 = z.string().regex(/^[A-Z]{3}$/);
@@ -93,7 +94,29 @@ export const PassportRank = z.record(Code3, z.strictObject({
   rank: z.number().int().min(1),
 })) satisfies z.ZodType<PassportRanks>;
 
-export const readJson = <T extends z.ZodType>(schema: T, path: string): z.infer<T> => {
+const MonthNo = z.number().int().min(1).max(12);
+export const Phenomena = z.array(z.strictObject({
+  id: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/),
+  name: z.string().min(1).max(40),
+  kind: z.enum(Object.keys(KINDS) as [Kind, ...Kind[]]),
+  countries: z.array(Code3).min(1),
+  points: z.array(LatLng).min(1).optional(),
+  start: MonthNo,
+  end: MonthNo,
+  peak: MonthNo.optional(),
+  varies: z.literal(true).optional(), // a lunar or moving date
+  note: z.string().min(1).max(160),
+  source: z.url({ protocol: /^https$/ }), // a page that states the timing
+}).refine(p => !p.peak || isOn(p, p.peak), { message: 'peak is outside start..end' }))
+  .superRefine((rows, ctx) => {
+    const seen = new Set<string>();
+    for (const { id } of rows) {
+      if (seen.has(id)) ctx.addIssue({ code: 'custom', message: `duplicate id ${id}` });
+      seen.add(id);
+    }
+  }) satisfies z.ZodType<Phenomenon[]>;
+
+export const readJson =<T extends z.ZodType>(schema: T, path: string): z.infer<T> => {
   const r = schema.safeParse(JSON.parse(readFileSync(path, 'utf8')));
   if (!r.success) throw new Error(`${path}:\n${z.prettifyError(r.error)}`);
   return r.data;
@@ -131,6 +154,7 @@ export const loadData = () => {
   const visa = readVisaCsv('data/visa_tidy_iso3.csv');
   const unlocks = readJson(VisaUnlocks, 'data/visa_unlocks.json');
   const changes = readJson(VisaChanges, 'data/visa_changes.json');
+  const phenomena = readJson(Phenomena, 'data/phenomena.json');
   const iso2 = new Set(registry.map(c => c.iso2));
   const iso3 = new Set(registry.map(c => c.iso3));
   const missing = new Set([
@@ -138,7 +162,8 @@ export const loadData = () => {
     ...visa.flatMap(([p, d]) => [p, d]).filter(c => !iso3.has(c)),
     ...unlocks.flatMap(u => [u.destination, ...(u.passports ?? [])]).filter(c => !iso3.has(c)),
     ...changes.flatMap(r => r.changes.flatMap(c => [c.passport, c.destination])).filter(c => !iso3.has(c)),
+    ...phenomena.flatMap(p => p.countries).filter(c => !iso3.has(c)),
   ]);
   if (missing.size) throw new Error(`Codes missing from data/countries.json: ${[...missing].join(', ')}`);
-  return { registry, climate, regions, visa, unlocks, changes };
+  return { registry, climate, regions, visa, unlocks, changes, phenomena };
 };
