@@ -18,7 +18,8 @@
     "typecheck": "tsc -p tsconfig.app.json && tsc -p tsconfig.node.json",
     "preview": "vite preview",
     "validate-data": "node --import tsx scripts/build_data.ts --check",
-    "review-climate": "node --import tsx scripts/review_climate.ts"
+    "review-climate": "node --import tsx scripts/review_climate.ts",
+    "test": "node --import tsx scripts/check_passport.ts"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.56.2",

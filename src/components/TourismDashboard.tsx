@@ -2,8 +2,11 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useNavigationType, useSearchParams } from 'react-router-dom';
 import { findCountry } from '@/lib';
 import { useTourismData, useVisaData, useWorldData } from '@/hooks';
+import { usePassportPower } from '@/hooks/usePassportPower';
+import { intersect } from '@/lib/passport';
 import { WorldMapSVG } from './WorldMapSVG';
 import { CommandBar, CountryDrawer, MapLegend, YearDial } from './map';
+import { PassportPanel, RankChip } from './map/PassportPower';
 import {
   LAYERS, Layer, MONTHS, MONTH_PALETTE, PALETTES, Place, Value, VisaKind, VISA_LABEL, colourOf, flag, formatValue, sunLat,
 } from './map/theme';
@@ -42,6 +45,9 @@ export const TourismDashboard: React.FC = () => {
   // Codes and names resolve through the registry (sync once it has loaded), so `ind`, `IND` and `India` all work.
   const passportQuery = findCountry(query.get('p') ?? '');
   const passport = passportQuery?.passport ? passportQuery.iso3 : '';
+  // A second passport to compare (#7); ignored without a first one, or when it's the same.
+  const passport2Query = findCountry(query.get('p2') ?? '');
+  const passport2 = passport && passport2Query?.passport && passport2Query.iso3 !== passport ? passport2Query.iso3 : '';
   const selected = findCountry(query.get('c') ?? '')?.iso3 ?? query.get('c') ?? '';
   const update = useCallback((patch: Record<string, string | number>, push = false) => setQuery((prev) => {
     const next = new URLSearchParams(prev);
@@ -77,6 +83,8 @@ export const TourismDashboard: React.FC = () => {
   const { worldData, loading: worldLoading, error: worldError } = useWorldData();
   const { tourismData, loading: climateLoading, error: climateError } = useTourismData();
   const visa = useVisaData(passport || undefined);
+  const visa2 = useVisaData(passport2 || undefined);
+  const power = usePassportPower();
   const [dark, toggleDark] = useDarkMode();
   const pal = PALETTES[dark ? 'dark' : 'light'];
   const month = MONTHS[m - 1];
@@ -86,9 +94,16 @@ export const TourismDashboard: React.FC = () => {
     .sort((a, b) => a.name.localeCompare(b.name)), [visa.passports, visa.iso3ToName]);
   const passportEntry = passports.find((p) => p.iso3 === passport);
   const passportLabel = passportEntry ? `${flag(passportEntry.iso2)} ${passportEntry.name}` : '';
+  const passport2Entry = passports.find((p) => p.iso3 === passport2);
   const visaMap = visa.byPassport[passport];
+  const visaMap2 = visa2.byPassport[passport2];
   const visaDays = visa.daysByPassport[passport];
   const visaLoading = !!passport && !visaMap && !visa.passportError; // don't show "No data" while the file loads
+  const visa2Loading = !!passport2 && !visaMap2 && !visa2.passportError;
+  // Comparing: the map shows, per destination, the weaker of the two passports.
+  const both = useMemo(() => (visaMap && visaMap2
+    ? intersect({ passport, requirements: visaMap }, { passport: passport2, requirements: visaMap2 })
+    : null), [passport, passport2, visaMap, visaMap2]);
 
   // Join each map shape to the registry and its climate (registry lookups work once the climate has loaded).
   const places = useMemo<Place[]>(() => {
@@ -107,11 +122,11 @@ export const TourismDashboard: React.FC = () => {
     return k && k in VISA_LABEL ? (k as VisaKind) : undefined; // 'n/a' and 'other' read as no data
   }, [passport, visaMap]);
   const valueOf = useCallback((p: Place): Value => {
-    if (layer === 'visa') return visaOf(p);
+    if (layer === 'visa') return both ? (both[p.iso3 ?? ''] as VisaKind | undefined) : visaOf(p);
     const d = p.climate?.monthlyData[month];
     if (!d) return undefined;
     return layer === 'temp' ? d.avgDayTemp : layer === 'rain' ? d.rainfall : d.bestTime;
-  }, [layer, month, visaOf]);
+  }, [layer, month, visaOf, both]);
 
   const values = useMemo(() => places.map(valueOf), [places, valueOf]);
   const fills = useMemo(() => values.map((v) => colourOf(v, layer, pal)), [values, layer, pal]);
@@ -212,12 +227,20 @@ export const TourismDashboard: React.FC = () => {
         layer={layer} onLayer={(l) => update({ layer: l })}
         passport={passport} passports={passports} onPassport={(p) => update({ p })}
         dark={dark} onToggleDark={toggleDark}
-      />
+      >
+        <RankChip passport={passport} power={power} />
+      </CommandBar>
       <MapLegend
         layer={layer} month={month} pal={pal} counts={counts} climateCount={tourismData.length}
-        passportLabel={passportLabel} passportError={visa.passportError} visaLoading={visaLoading} playing={playing} hoverValue={hover === null ? undefined : values[hover]}
+        passportLabel={passport2Entry ? `${passportLabel} + ${flag(passport2Entry.iso2)} ${passport2Entry.name}` : passportLabel}
+        passportError={visa.passportError ?? visa2.passportError} visaLoading={visaLoading || visa2Loading} playing={playing} hoverValue={hover === null ? undefined : values[hover]}
         onSpotlight={(fn) => setSpotlight(() => fn)} onPickPassport={focusPassport}
-      />
+      >
+        {layer === 'visa' && power && visaMap && (
+          <PassportPanel power={power} passport={passport} requirements={visaMap} passports={passports}
+            passport2={passport2} onPassport2={(p2) => update({ p2 })} both={both} />
+        )}
+      </MapLegend>
       <YearDial m={m} onMonth={setMonth} playing={playing} onTogglePlay={togglePlay} bars={dial.bars} caption={dial.caption} />
       <CountryDrawer
         place={place} m={m} pal={pal} passportLabel={passportLabel}
