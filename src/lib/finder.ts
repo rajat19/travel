@@ -3,8 +3,10 @@ import type { CountryData, MonthData } from '@/types';
 import { MONTHS, type VisaFile } from './data';
 import { intersect } from './passport';
 
-export type VisaOk = 'free' | 'voa' | 'evisa';
-export const VISA_OK: VisaOk[] = ['free', 'voa', 'evisa'];
+/** Entry types the finder can accept ('sticker' = visa required). 'none' (no admission) is never one of them. */
+export type VisaOk = 'free' | 'voa' | 'evisa' | 'sticker';
+export const VISA_OK: VisaOk[] = ['free', 'voa', 'evisa', 'sticker'];
+const DEFAULT_VISA: VisaOk[] = ['free', 'voa', 'evisa']; // visa required stays opt-in
 
 // UN M49 continents, with the Americas split at Panama/Colombia. Cyprus goes with Europe, where travellers look for it.
 export const CONTINENTS = { af: 'Africa', as: 'Asia', eu: 'Europe', na: 'North America', sa: 'South America', oc: 'Oceania' } as const;
@@ -32,7 +34,7 @@ export interface Finder {
 }
 
 export const DEFAULT_FINDER: Finder = {
-  months: [], tempMin: 18, tempMax: 30, rainMax: null, rainUnit: 'mm', humidityMax: null, visa: VISA_OK, minDays: 0, continent: null, twin: null,
+  months: [], tempMin: 18, tempMax: 30, rainMax: null, rainUnit: 'mm', humidityMax: null, visa: DEFAULT_VISA, minDays: 0, continent: null, twin: null,
 };
 export const TEMP_RANGE = [-10, 40] as const;
 
@@ -45,7 +47,7 @@ const month = (q: URLSearchParams, k: string) => int(q, k, 1, 12);
 
 /**
  * Finder params all start with `f`: f=1 (open), fm=3.4 (months), flo/fhi (°C), frain (mm) or fwet (days or `any`), fhum (%),
- * fv=free.voa (visa types), fd (visa-free days), freg (continent), fw/fwa/fwb (twin country, from and to month).
+ * fv=free.voa.sticker (visa types, written when not the default three), fd (visa-free days), freg (continent), fw/fwa/fwb (twin country, from and to month).
  * Unknown or broken values fall back to the defaults. Returns null when the finder is closed.
  */
 export const readFinder = (q: URLSearchParams): Finder | null => {
@@ -81,7 +83,7 @@ export const writeFinder = (f: Finder | null): Record<string, string> => {
     frain: f?.rainUnit === 'mm' ? s(rain, null) : '',
     fwet: f?.rainUnit === 'days' ? String(rain ?? 'any') : '',
     fhum: s(f?.humidityMax ?? null, null),
-    fv: f && f.visa.length < VISA_OK.length ? f.visa.join('.') : '',
+    fv: f && f.visa.join('.') !== DEFAULT_VISA.join('.') ? f.visa.join('.') : '',
     fd: s(f?.minDays || null, null),
     freg: f?.continent ?? '',
     fw: f?.twin?.country ?? '',
@@ -112,7 +114,7 @@ export const fitsVisa = (iso3: string, f: Finder, v?: VisaFile): Pick['visa'] | 
   if (!v) return undefined;
   if (iso3 === v.passport) return 'home';
   const kind = v.requirements[iso3] as VisaOk;
-  if (!f.visa.includes(kind)) return null;
+  if (!f.visa.includes(kind)) return null; // no admission (and no data) is never an accepted type, so it always fails
   // A visa-free entry without a stated limit passes the minimum (the dataset leaves it out for open borders).
   if (kind === 'free' && f.minDays && (v.days[iso3] ?? Infinity) < f.minDays) return null;
   return kind;
@@ -158,7 +160,7 @@ export const findPicks = (countries: CountryData[], f: Finder, months: number[],
   return out.sort(rank);
 };
 
-const VISA_WORD: Record<VisaOk | 'home', string> = { home: 'your passport', free: 'visa-free', voa: 'visa on arrival', evisa: 'eVisa' };
+const VISA_WORD: Record<VisaOk | 'home', string> = { home: 'your passport', free: 'visa-free', voa: 'visa on arrival', evisa: 'eVisa', sticker: 'visa required' };
 
 /** "Apr: 27°C, dry, visa-free 30 days". The month shows only when several were chosen. */
 export const whyLine = (p: Pick, f: Finder, showMonth: boolean) => {
