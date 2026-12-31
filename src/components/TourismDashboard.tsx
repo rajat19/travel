@@ -4,6 +4,8 @@ import { findCountry } from '@/lib';
 import { DEFAULT_FINDER, Finder, findPicks, readFinder, together, writeFinder } from '@/lib/finder';
 import { useDarkMode, useTourismData, useVisaData, useWorldData } from '@/hooks';
 import { usePassportPower } from '@/hooks/usePassportPower';
+import { usePhenomena } from '@/hooks/usePhenomena';
+import { isOn, monthsOn, type Phenomenon } from '@/lib/phenomena';
 import { useTravel } from '@/hooks/useTravel';
 import { markOf } from '@/lib/travel';
 import { intersect } from '@/lib/passport';
@@ -11,6 +13,7 @@ import { WorldMapSVG } from './WorldMapSVG';
 import { CommandBar, CountryDrawer, MapLegend, YearDial } from './map';
 import { FinderPanel } from './finder/FinderPanel';
 import { PassportPanel, RankChip } from './map/PassportPower';
+import { HappeningHere, PhenomenaMarkers, PhenomenaPanel } from './phenomena/Phenomena';
 import { MyMapLayer, MyMapLegend } from './travel/MyMap';
 import { MINE } from './travel/poster';
 import {
@@ -96,6 +99,15 @@ export const TourismDashboard: React.FC = () => {
   const [dark, toggleDark] = useDarkMode();
   const pal = PALETTES[dark ? 'dark' : 'light'];
   const month = MONTHS[m - 1];
+  // Seasonal phenomena (#10): ?ph=1 shows this month's on the map; ?ph=<id> also picks one, whose months band the year dial.
+  const ph = query.get('ph') ?? '';
+  const phenomena = usePhenomena();
+  const picked = phenomena?.find((p) => p.id === ph);
+  // My map swaps the legend (and its toggle) for its own, so the markers and the dial band sit that layer out.
+  const phShown = !!ph && layer !== 'mine';
+  const phOnMap = useMemo(() => (phShown && phenomena ? phenomena.filter((p) => isOn(p, m) || p === picked) : []), [phShown, phenomena, m, picked]);
+  const pickPh = (id: string) => update({ ph: id && id !== ph ? id : '1' });
+  const pickHere = (p: Phenomenon) => update({ ph: p.id === ph ? '1' : p.id, ...(!isOn(p, m) && { m: p.peak ?? p.start }) });
 
   const passports = useMemo(() => visa.passports
     .map((iso3) => ({ iso3, iso2: findCountry(iso3)?.iso2, name: visa.iso3ToName[iso3] ?? iso3 }))
@@ -246,6 +258,11 @@ export const TourismDashboard: React.FC = () => {
   const error = worldError || climateError || (layer === 'visa' && visa.error);
   const loading = !places.length && !error && (worldLoading || climateLoading);
 
+  // Seasonal phenomena (#10), on the 2D map or the globe: either passes its own projection.
+  const markers: React.ComponentProps<typeof WorldMapSVG>['markers'] = phShown
+    ? (project) => <PhenomenaMarkers list={phOnMap} m={m} picked={ph} project={project} onPick={pickPh} />
+    : undefined;
+
   return (
     <div className={place || finder ? 'seasons drawer-open' : 'seasons'}>
       <div className="watermark" aria-hidden="true">{month}</div>
@@ -267,8 +284,10 @@ export const TourismDashboard: React.FC = () => {
           <PassportPanel power={power} passport={passport} requirements={visaMap} passports={passports}
             passport2={passport2} onPassport2={(p2) => update({ p2 })} both={both} />
         )}
+        <PhenomenaPanel on={!!ph} list={phenomena} m={m} picked={picked} onToggle={() => update({ ph: ph ? '' : '1' })} onPick={pickPh} />
       </MapLegend>}
-      <YearDial m={m} onMonth={setMonth} playing={playing} onTogglePlay={togglePlay} bars={dial.bars} caption={dial.caption} />
+      <YearDial m={m} onMonth={setMonth} playing={playing} onTogglePlay={togglePlay} bars={dial.bars} caption={dial.caption}
+        band={phShown && picked ? { months: monthsOn(picked), peak: picked.peak, className: `ph-${picked.kind}` } : undefined} />
       <FinderPanel
         finder={finder} visible={!!finder && !place} months={finderMonths} m={m} picks={picks} countries={tourismData}
         passport={passport} passports={passports} onPassport={(p) => update({ p })}
@@ -283,16 +302,18 @@ export const TourismDashboard: React.FC = () => {
         visa={visaOf(place)} visaLoading={visaLoading}
         visaDays={place?.iso3 ? visaDays?.[place.iso3] : undefined}
         onClose={() => select('')} onMonth={setMonth} passports={passports} onPassport={(p) => update({ p })}
+        extra={(p) => <HappeningHere iso3={p.iso3} m={m} list={phenomena} picked={ph} onPick={pickHere} />}
       />
       {globe ? (
         <Suspense fallback={null}>
-          <Globe places={places} fills={globeFills} dimmed={dimmed} selected={selected} sunLat={sunLat(m)} onSelect={select} onHover={setHover} tipRef={tipRef} />
+          <Globe places={places} fills={globeFills} dimmed={dimmed} selected={selected} sunLat={sunLat(m)} onSelect={select} onHover={setHover} tipRef={tipRef} markers={markers} />
         </Suspense>
       ) : (
         <WorldMapSVG
           places={places} fills={fills} dimmed={dimmed} selected={selected} sunLat={sunLat(m)}
           onSelect={select} onHover={setHover} tipRef={tipRef}
           overlay={layer === 'mine' ? (path) => <MyMapLayer places={places} path={path} dark={dark} /> : undefined}
+          markers={markers}
         />
       )}
       <div ref={tipRef} className={`map-tip glass${hovered ? ' on' : ''}`} role="tooltip">

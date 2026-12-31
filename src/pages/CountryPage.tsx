@@ -3,6 +3,8 @@ import { Link, Navigate, useLocation, useParams, useSearchParams } from 'react-r
 import { ArrowLeft, ChevronLeft, ChevronRight, Moon, Sun } from 'lucide-react';
 import { findCountry, loadRegions, type RegionFile } from '@/lib/data';
 import { useDarkMode, useTourismData, useVisaData } from '@/hooks';
+import { usePhenomena } from '@/hooks/usePhenomena';
+import { HappeningHere } from '@/components/phenomena/Phenomena';
 import { BEST_LABEL, MONTHS, MONTH_PALETTE, PALETTES, VISA_LABEL, type VisaKind, bestMonths, flag } from '@/components/map/theme';
 import { PassportSelect } from '@/components/map/CommandBar';
 import { RadialYear } from '@/components/country/RadialYear';
@@ -35,6 +37,7 @@ const CountryPage = () => {
   const passportEntry = loading ? undefined : findCountry(query.get('p') || savedPassport());
   const passport = passportEntry?.passport ? passportEntry.iso3 : '';
   const visa = useVisaData(passport || undefined);
+  const phenomena = usePhenomena();
 
   const update = useCallback((patch: Record<string, string | number>) => setQuery((prev) => {
     const next = new URLSearchParams(prev);
@@ -209,11 +212,7 @@ const CountryPage = () => {
             </p>
           </section>
 
-          {/* Reserved for festivals and events (#10). */}
-          <section className="cp-card glass cp-slot" data-slot="festivals">
-            <p className="eyebrow">Festivals and events</p>
-            <p className="cp-note">Coming soon: what's on in {entry.name}, month by month.</p>
-          </section>
+          <HappeningHere className="cp-card glass" iso3={entry.iso3} m={m} list={phenomena} onPick={(p) => setMonth(p.peak ?? p.start)} />
         </div>
 
         {entry.regions && (

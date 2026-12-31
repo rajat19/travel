@@ -1,11 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Deck, LinearInterpolator, _GlobeView as GlobeView, type GlobeViewState } from '@deck.gl/core';
 import { GeoJsonLayer, PathLayer, SolidPolygonLayer } from '@deck.gl/layers';
-import { geoEqualEarth, geoGraticule10, geoPath } from 'd3-geo';
+import { geoEqualEarth, geoGraticule10, geoPath, type GeoProjection } from 'd3-geo';
 import { Maximize2, Minus, Plus } from 'lucide-react';
 import type { Feature } from 'geojson';
 import { WorldMapSVG } from '../WorldMapSVG';
-import { forGlobe, nightRing, rgba, subsolar } from './maths';
+import { angle, forGlobe, nightRing, rgba, subsolar } from './maths';
 
 type Props = React.ComponentProps<typeof WorldMapSVG>;
 type RGBA = [number, number, number, number];
@@ -49,6 +49,26 @@ const layout = (w: number, h: number, open: boolean) => {
 const flat = geoPath(geoEqualEarth());
 const focusOf = (f: Feature) => geoEqualEarth().invert!(flat.centroid(f))!;
 
+// Phenomena markers (#10) are SVG over the canvas. Each frame deck's viewport projects them, and points past the horizon return
+// null, which the markers skip. 72° from the centre stays inside the horizon a camera 1.5 view heights away sees (75–81°).
+const Markers: React.FC<{ s: { deck: Deck<GlobeView> | null; onFrame: () => void; view: GlobeViewState }; markers: NonNullable<Props['markers']> }> = ({ s, markers }) => {
+  const [, tick] = useState(0);
+  useEffect(() => { s.onFrame = () => tick((n) => n + 1); return () => { s.onFrame = () => {}; }; }, [s]);
+  const vp = s.deck?.getViewports()[0];
+  if (!vp) return null;
+  const centre: [number, number] = [s.view.longitude, s.view.latitude];
+  const project = (([lon, lat]: [number, number]) => {
+    if (angle([lon, lat], centre) > 72) return null;
+    const [x, y] = vp.project([lon, lat]);
+    return [vp.x + x, vp.y + y];
+  }) as unknown as GeoProjection; // markers only call it as a function
+  return (
+    <svg style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }}>
+      <g style={{ pointerEvents: 'auto' }}>{markers(project)}</g>
+    </svg>
+  );
+};
+
 /** WebGL globe (#8) with deck.gl's GlobeView: the 2D map's props (bar `overlay`: My map's scratch-off stays 2D), and the 2D map again if WebGL fails. */
 export default function Globe(props: Props) {
   const { places, fills, dimmed, selected, sunLat } = props;
@@ -60,7 +80,7 @@ export default function Globe(props: Props) {
   const s = useRef({
     deck: null as Deck<GlobeView> | null, w: 0, h: 0, layout: layout(1, 1, false), view: { ...HOME, zoom: 0 } as GlobeViewState, offset: 0, // the user's zoom on top of the layout's
     spin: !reduceMotion(), features: [] as Feature[], colours: [] as RGBA[], version: 0, sel: [] as Feature[],
-    dec: [sunLat, sunLat], d0: 0, minute: 0, sunKey: '', night: [] as number[][][], sunLine: [] as number[][][], theme: {} as Record<string, RGBA>, themed: '', render: () => {},
+    dec: [sunLat, sunLat], d0: 0, minute: 0, sunKey: '', night: [] as number[][][], sunLine: [] as number[][][], theme: {} as Record<string, RGBA>, themed: '', render: () => {}, onFrame: () => {},
   }).current;
 
   useEffect(() => { s.features = places.map((p) => forGlobe(p.feature)); s.render(); }, [places, s]);
@@ -146,6 +166,7 @@ export default function Globe(props: Props) {
           new GeoJsonLayer({ id: 'selected', data: s.sel, filled: false, getLineColor: t.ink, lineWidthUnits: 'pixels', getLineWidth: 2.4 }),
         ],
       });
+      s.onFrame();
     };
 
     // The loop turns the globe, moves the sun (between months, and with the clock) and picks up theme changes; deck draws when its props change.
@@ -206,6 +227,7 @@ export default function Globe(props: Props) {
         aria-label="Globe: drag to turn it, scroll or pinch to zoom, click a country to open it. The 2D map works with a keyboard."
         onPointerLeave={() => latest.current.onHover(null)}
       />
+      {props.markers && <Markers s={s} markers={props.markers} />}
       <div className="zoomctl" role="group" aria-label="Zoom">
         <button type="button" className="glass" onClick={() => zoomBy(1.6)} aria-label="Zoom in"><Plus size={16} /></button>
         <button type="button" className="glass" onClick={() => zoomBy(0.625)} aria-label="Zoom out"><Minus size={16} /></button>
