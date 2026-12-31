@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useNavigationType, useSearchParams } from 'react-router-dom';
 import { findCountry } from '@/lib';
 import { DEFAULT_FINDER, Finder, findPicks, readFinder, together, writeFinder } from '@/lib/finder';
@@ -15,11 +15,16 @@ import { FinderPanel } from './finder/FinderPanel';
 import { PassportPanel, RankChip } from './map/PassportPower';
 import { HappeningHere, PhenomenaMarkers, PhenomenaPanel } from './phenomena/Phenomena';
 import { MyMapLayer, MyMapLegend } from './travel/MyMap';
+import { MINE } from './travel/poster';
 import {
   LAYERS, Layer, MONTHS, MONTH_PALETTE, PALETTES, Place, Value, VisaKind, VISA_LABEL, colourOf, flag, formatValue, sunLat,
 } from './map/theme';
 
 type Match = ((v: Value) => boolean) | null;
+// The WebGL globe (#8, deck.gl) loads on demand behind ?view=globe. Without WebGL2, or if its chunk fails to load, the 2D map stands in.
+const Globe = lazy<typeof WorldMapSVG>(() => import('./globe/Globe').catch(() => ({ default: WorldMapSVG })));
+let webgl2: boolean | undefined;
+const hasWebGL2 = () => (webgl2 ??= !!document.createElement('canvas').getContext?.('webgl2'));
 const focusPassport = () => {
   const el = document.getElementById('passport') as (HTMLSelectElement & { showPicker?: () => void }) | null;
   el?.focus();
@@ -49,6 +54,7 @@ export const TourismDashboard: React.FC = () => {
   const passport2Query = findCountry(query.get('p2') ?? '');
   const passport2 = passport && passport2Query?.passport && passport2Query.iso3 !== passport ? passport2Query.iso3 : '';
   const selected = findCountry(query.get('c') ?? '')?.iso3 ?? query.get('c') ?? '';
+  const globe = query.get('view') === 'globe' && hasWebGL2();
   const update = useCallback((patch: Record<string, string | number>, push = false) => setQuery((prev) => {
     const next = new URLSearchParams(prev);
     for (const [k, v] of Object.entries(patch)) {
@@ -152,6 +158,11 @@ export const TourismDashboard: React.FC = () => {
 
   const values = useMemo(() => places.map(valueOf), [places, valueOf]);
   const fills = useMemo(() => values.map((v) => colourOf(v, layer, pal)), [values, layer, pal]);
+  // The globe can't paint SVG patterns, so My map's foil and hatching become flat colours there (its scratch-off stays 2D).
+  const globeFills = useMemo(() => {
+    const c = MINE[dark ? 'dark' : 'light'];
+    return layer === 'mine' ? values.map((v) => (v === 'visited' ? c.visited : v === 'wishlist' ? c.wish : c.foil[1])) : fills;
+  }, [layer, values, fills, dark]);
   // Count countries, not shapes: Australia's Ashmore and Cartier shares its key.
   const counts = useMemo(() => {
     const out = new Map<Value, number>();
@@ -247,13 +258,18 @@ export const TourismDashboard: React.FC = () => {
   const error = worldError || climateError || (layer === 'visa' && visa.error);
   const loading = !places.length && !error && (worldLoading || climateLoading);
 
+  // Seasonal phenomena (#10), on the 2D map or the globe: either passes its own projection.
+  const markers: React.ComponentProps<typeof WorldMapSVG>['markers'] = phShown
+    ? (project) => <PhenomenaMarkers list={phOnMap} m={m} picked={ph} project={project} onPick={pickPh} />
+    : undefined;
+
   return (
     <div className={place || finder ? 'seasons drawer-open' : 'seasons'}>
       <div className="watermark" aria-hidden="true">{month}</div>
       <CommandBar
         layer={layer} onLayer={(l) => update({ layer: l })}
         passport={passport} passports={passports} onPassport={(p) => update({ p })}
-        dark={dark} onToggleDark={toggleDark}
+        dark={dark} onToggleDark={toggleDark} globe={globe} onGlobe={() => update({ view: globe ? '' : 'globe' })}
         finderOpen={!!finder} onFinder={() => setFinder(finder ? null : DEFAULT_FINDER)}
       >
         <RankChip passport={passport} power={power} />
@@ -288,12 +304,18 @@ export const TourismDashboard: React.FC = () => {
         onClose={() => select('')} onMonth={setMonth} passports={passports} onPassport={(p) => update({ p })}
         extra={(p) => <HappeningHere iso3={p.iso3} m={m} list={phenomena} picked={ph} onPick={pickHere} />}
       />
-      <WorldMapSVG
-        places={places} fills={fills} dimmed={dimmed} selected={selected} sunLat={sunLat(m)}
-        onSelect={select} onHover={setHover} tipRef={tipRef}
-        overlay={layer === 'mine' ? (path) => <MyMapLayer places={places} path={path} dark={dark} /> : undefined}
-        markers={phShown ? (project) => <PhenomenaMarkers list={phOnMap} m={m} picked={ph} project={project} onPick={pickPh} /> : undefined}
-      />
+      {globe ? (
+        <Suspense fallback={null}>
+          <Globe places={places} fills={globeFills} dimmed={dimmed} selected={selected} sunLat={sunLat(m)} onSelect={select} onHover={setHover} tipRef={tipRef} markers={markers} />
+        </Suspense>
+      ) : (
+        <WorldMapSVG
+          places={places} fills={fills} dimmed={dimmed} selected={selected} sunLat={sunLat(m)}
+          onSelect={select} onHover={setHover} tipRef={tipRef}
+          overlay={layer === 'mine' ? (path) => <MyMapLayer places={places} path={path} dark={dark} /> : undefined}
+          markers={markers}
+        />
+      )}
       <div ref={tipRef} className={`map-tip glass${hovered ? ' on' : ''}`} role="tooltip">
         {hovered && <><b>{flag(hovered.iso2)} {hovered.name}</b><span>{formatValue(values[hover!], layer)}</span></>}
       </div>
