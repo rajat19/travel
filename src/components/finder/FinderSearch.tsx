@@ -13,7 +13,7 @@ export const FinderSearch: React.FC<{ onSearch: (r: TripQuery) => void }> = ({ o
     if (!text) return setResult(null);
     const r = parseTripQuery(text, await loadRegistry()); // already loaded by the map
     setResult(r);
-    onSearch(r);
+    if (r.understood.length) onSearch(r); // nothing understood: keep the filters as they are
   };
   return (
     <>
