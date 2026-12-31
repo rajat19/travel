@@ -1,6 +1,7 @@
 import React from 'react';
 import { GlobeIcon, MapIcon, Moon, Sun } from 'lucide-react';
 import { LAYERS, Layer, flag } from './theme';
+import { PassportPicker } from '../PassportPicker';
 
 export type PassportOption = { iso3: string; iso2?: string; name: string };
 
@@ -19,13 +20,8 @@ interface Props {
   children?: React.ReactNode; // shown right after the passport picker (the passport's rank)
 }
 
-/** Native select: keyboard type-ahead and the phone's own picker for free. */
-export const PassportSelect: React.FC<{ id: string; passport: string; passports: PassportOption[]; onPassport: (iso3: string) => void; label?: string }> = ({ id, passport, passports, onPassport, label = 'Your passport' }) => (
-  <select id={id} value={passport} onChange={(e) => onPassport(e.target.value)} aria-label={label}>
-    <option value="">Choose…</option>
-    {passports.map((p) => <option key={p.iso3} value={p.iso3}>{flag(p.iso2)} {p.name}</option>)}
-  </select>
-);
+/** The one passport picker every caller uses: an autocomplete over the passports (#49). */
+export const PassportSelect = PassportPicker;
 
 /** The one floating command bar: Layer · Passport (the month lives on the year dial). */
 export const CommandBar: React.FC<Props> = ({ layer, onLayer, passport, passports, onPassport, dark, onToggleDark, globe, onGlobe, finderOpen, onFinder, children }) => (

@@ -96,9 +96,7 @@
   .seg button[aria-pressed=true] { background: var(--s-ink); color: var(--s-a); opacity: 1; }
   .dark .seg button[aria-pressed=true] { background: linear-gradient(180deg, #e9f3ff, #a9d2ff); color: #061024; box-shadow: 0 0 18px rgba(124, 196, 255, .5); }
   .passport { display: flex; align-items: center; gap: 6px; }
-  .passport span { font-size: 12px; opacity: .7; }
-  .passport select { max-width: 170px; padding: 6px 8px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--s-ink) 12%, transparent);
-    background: color-mix(in srgb, var(--panel) 80%, transparent); color: inherit; font: inherit; }
+  .passport > span:not(.picker) { font-size: 12px; opacity: .7; }
   .finder { padding: 7px 12px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--s-ink) 25%, transparent); background: none; color: inherit; font: inherit; font-weight: 500; }
   .finder[aria-pressed=true] { background: var(--s-ink); color: var(--s-a); border-color: transparent; }
   .dark .finder[aria-pressed=true] { background: linear-gradient(180deg, #e9f3ff, #a9d2ff); color: #061024; }
@@ -197,8 +195,8 @@
   .visa-line { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .visa-line small { width: 100%; opacity: .85; }
   .visa-line .passport { flex-direction: column; align-items: flex-start; width: 100%; }
-  .visa-line .passport span { display: block; }
-  .visa-line .passport select { max-width: none; width: 100%; }
+  .visa-line .passport > span:not(.picker) { display: block; }
+  .visa-line .passport .picker { width: 100%; }
   .grip { display: none; }
 
   @media (max-width: 1280px) {
@@ -208,8 +206,8 @@
     .brand { display: none; }
     .cmdbar { gap: 8px; padding-left: 10px; }
     .seg button { padding: 7px 8px; }
-    .cmdbar .passport span { display: none; } /* the select keeps its label for screen readers */
-    .cmdbar .passport select { max-width: 130px; }
+    .cmdbar .passport > span:not(.picker) { display: none; } /* the picker keeps its label for screen readers */
+    .cmdbar .passport .picker { width: 130px; }
   }
   /* Tablets and landscape phones: with the drawer open there is no room for the dial beside the legend. */
   @media (max-width: 1000px) {
@@ -222,8 +220,8 @@
     .seg { width: 100%; }
     .seg button { flex: 1; padding: 8px 4px; font-size: 13px; }
     .passport { flex: 1; }
-    .passport span { display: none; }
-    .passport select { max-width: none; width: 100%; font-size: 16px; }
+    .passport > span:not(.picker) { display: none; }
+    .passport .picker { width: 100%; }
     .legend { left: 10px; right: 10px; top: 10px; bottom: auto; width: auto; padding: 10px 12px; }
     .legend h3 { margin-bottom: 6px; font-size: 16px; }
     .lg-note { display: none; }
