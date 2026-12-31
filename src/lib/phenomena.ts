@@ -6,7 +6,7 @@ export const KINDS = {
   aurora: { label: 'Aurora', icon: '✨' },
   monsoon: { label: 'Monsoon', icon: '🌧️' },
   storm: { label: 'Storm season', icon: '🌀' },
-  wildlife: { label: 'Wildlife', icon: '🐋' },
+  wildlife: { label: 'Wildlife', icon: '🐾' },
   festival: { label: 'Festival', icon: '🎉' },
 } as const;
 export type Kind = keyof typeof KINDS;
