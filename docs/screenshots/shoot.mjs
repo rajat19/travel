@@ -45,8 +45,10 @@ async function shoot(s, port) {
     const pending = new Map();
     ws.addEventListener('message', (e) => {
       const msg = JSON.parse(e.data);
-      pending.get(msg.id)?.(msg);
+      const done = pending.get(msg.id); // events have no id; only replies to our own requests resolve
+      if (typeof done !== 'function') return;
       pending.delete(msg.id);
+      done(msg);
     });
     const send = (method, params = {}) => new Promise((resolve, reject) => {
       const n = ++id;
