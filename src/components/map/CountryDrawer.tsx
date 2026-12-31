@@ -18,6 +18,7 @@ interface Props {
   onMonth: (m: number) => void;
   passports: PassportOption[];
   onPassport: (iso3: string) => void;
+  extra?: (place: Place) => React.ReactNode; // more sections before "Getting in"
 }
 
 const W = 320, H = 150, L = 26, R = 28, T = 10, B = 30;
@@ -58,7 +59,7 @@ const MiniChart: React.FC<{ c: CountryData; m: number; pal: Palette; onMonth: (m
   );
 };
 
-export const CountryDrawer: React.FC<Props> = ({ place: current, m, pal, passportLabel, visa, visaDays, visaLoading, onClose, onMonth, passports, onPassport }) => {
+export const CountryDrawer: React.FC<Props> = ({ place: current, m, pal, passportLabel, visa, visaDays, visaLoading, onClose, onMonth, passports, onPassport, extra }) => {
   const [tall, setTall] = useState(false);
   // Keep the last country rendered while the drawer slides out.
   const last = useRef(current);
@@ -133,6 +134,7 @@ export const CountryDrawer: React.FC<Props> = ({ place: current, m, pal, passpor
           ) : (
             <section className="now"><p className="desc">{c ? `No climate data for ${month} yet.` : `Climate data for ${place.name} is coming soon.`}</p></section>
           )}
+          {extra?.(place)}
           <section>
             <p className="eyebrow">Getting in</p>
             <div className="visa-line">

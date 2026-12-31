@@ -1,0 +1,943 @@
+[
+  {
+    "id": "cherry-blossom-japan",
+    "name": "Cherry blossom front",
+    "kind": "bloom",
+    "countries": ["JPN"],
+    "points": [
+      [35.68, 139.69],
+      [35.01, 135.77],
+      [43.06, 141.35]
+    ],
+    "start": 3,
+    "end": 5,
+    "peak": 4,
+    "note": "The bloom front moves north, reaching Tokyo and Kyoto around early April and Hokkaido in early May; Okinawa blooms in January.",
+    "source": "https://en.wikipedia.org/wiki/Hanami"
+  },
+  {
+    "id": "cherry-blossom-washington",
+    "name": "Washington DC cherry blossoms",
+    "kind": "bloom",
+    "countries": ["USA"],
+    "points": [
+      [38.88, -77.04]
+    ],
+    "start": 3,
+    "end": 4,
+    "note": "Peak bloom at the Tidal Basin usually falls between the last week of March and the first week of April.",
+    "source": "https://www.nps.gov/subjects/cherryblossom/bloom-watch.htm"
+  },
+  {
+    "id": "jinhae-cherry-blossom",
+    "name": "Jinhae cherry blossoms",
+    "kind": "bloom",
+    "countries": ["KOR"],
+    "points": [
+      [35.15, 128.69]
+    ],
+    "start": 4,
+    "end": 4,
+    "note": "Korea's best-known cherry blossom festival, held 1-10 April in Changwon's Jinhae district; Yeojwacheon stream is the classic spot.",
+    "source": "https://en.wikipedia.org/wiki/Jinhae_Gunhangje_Festival"
+  },
+  {
+    "id": "keukenhof-tulips",
+    "name": "Keukenhof tulips",
+    "kind": "bloom",
+    "countries": ["NLD"],
+    "points": [
+      [52.27, 4.55]
+    ],
+    "start": 3,
+    "end": 5,
+    "note": "The bulb garden near Lisse opens for about eight weeks each spring; the 2027 season runs 18 March to 9 May.",
+    "source": "https://keukenhof.nl/en/"
+  },
+  {
+    "id": "provence-lavender",
+    "name": "Provence lavender",
+    "kind": "bloom",
+    "countries": ["FRA"],
+    "points": [
+      [43.84, 5.98],
+      [44.09, 5.41]
+    ],
+    "start": 6,
+    "end": 8,
+    "peak": 7,
+    "note": "Fields flower from late June to early August, peaking in July; Valensole is harvested from mid-July, Sault later.",
+    "source": "https://www.marseille-tourisme.com/en/experience/visit-provence/lavender-fields-visit/"
+  },
+  {
+    "id": "namaqualand-wildflowers",
+    "name": "Namaqualand wildflowers",
+    "kind": "bloom",
+    "countries": ["ZAF"],
+    "points": [
+      [-30.16, 17.8]
+    ],
+    "start": 8,
+    "end": 10,
+    "note": "Spring daisies carpet the semi-desert after winter rain; the start of the season shifts from year to year.",
+    "source": "https://en.wikipedia.org/wiki/Namaqualand"
+  },
+  {
+    "id": "atacama-flowering-desert",
+    "name": "Atacama flowering desert",
+    "kind": "bloom",
+    "countries": ["CHL"],
+    "points": [
+      [-28.18, -71.13],
+      [-27.37, -70.33]
+    ],
+    "start": 9,
+    "end": 11,
+    "varies": true,
+    "note": "Happens only in years of unusually high rainfall, often linked to El Nino; the coastal valleys bloom in the southern spring.",
+    "source": "https://en.wikipedia.org/wiki/Flowering_desert"
+  },
+  {
+    "id": "valley-of-flowers",
+    "name": "Valley of Flowers",
+    "kind": "bloom",
+    "countries": ["IND"],
+    "points": [
+      [30.73, 79.61]
+    ],
+    "start": 6,
+    "end": 10,
+    "note": "Himalayan alpine meadow in Uttarakhand, open June to October; best from July to early September, just after the monsoon arrives.",
+    "source": "https://en.wikipedia.org/wiki/Valley_of_Flowers_National_Park"
+  },
+  {
+    "id": "jacarandas-pretoria",
+    "name": "Pretoria jacarandas",
+    "kind": "bloom",
+    "countries": ["ZAF"],
+    "points": [
+      [-25.75, 28.19]
+    ],
+    "start": 10,
+    "end": 10,
+    "note": "The city's street trees turn Pretoria purple with jacaranda blossom each October.",
+    "source": "https://en.wikipedia.org/wiki/Pretoria"
+  },
+  {
+    "id": "northern-lights-norway",
+    "name": "Northern lights, Norway",
+    "kind": "aurora",
+    "countries": ["NOR"],
+    "points": [
+      [69.65, 18.96],
+      [69.97, 23.27]
+    ],
+    "start": 8,
+    "end": 3,
+    "note": "Seen from late August to late March in the Arctic north on dark, clear nights; the equinox months are statistically most active.",
+    "source": "https://www.visitnorway.com/things-to-do/nature-attractions/northern-lights/"
+  },
+  {
+    "id": "northern-lights-finland",
+    "name": "Northern lights, Finland",
+    "kind": "aurora",
+    "countries": ["FIN"],
+    "points": [
+      [66.5, 25.73],
+      [68.42, 27.41]
+    ],
+    "start": 8,
+    "end": 4,
+    "note": "Finland's season runs from late August to early April, while nights are dark enough; Lapland sees the most.",
+    "source": "https://www.visitfinland.com/en/articles/how-to-see-the-northern-lights/"
+  },
+  {
+    "id": "northern-lights-alaska",
+    "name": "Northern lights, Alaska",
+    "kind": "aurora",
+    "countries": ["USA"],
+    "points": [
+      [64.84, -147.72]
+    ],
+    "start": 8,
+    "end": 4,
+    "note": "Fairbanks' aurora season runs 21 August to 21 April, when nights are dark enough under the auroral oval.",
+    "source": "https://www.explorefairbanks.com/explore-the-area/aurora-season/"
+  },
+  {
+    "id": "northern-lights-yellowknife",
+    "name": "Northern lights, Yellowknife",
+    "kind": "aurora",
+    "countries": ["CAN"],
+    "points": [
+      [62.45, -114.37]
+    ],
+    "start": 8,
+    "end": 4,
+    "note": "Two seasons: mid-August to late September, then mid-November to early April; October is usually cloudy.",
+    "source": "https://travel.destinationcanada.com/en-us/things-to-do/the-best-time-to-see-the-aurora-in-yellowknife-a-month-by-month-guide"
+  },
+  {
+    "id": "aurora-australis",
+    "name": "Southern lights, Tasmania",
+    "kind": "aurora",
+    "countries": ["AUS"],
+    "points": [
+      [-42.88, 147.33],
+      [-43.29, 147.33]
+    ],
+    "start": 5,
+    "end": 9,
+    "note": "Best in the long, dark nights of May to September, though displays can happen at any time of year.",
+    "source": "https://www.discovertasmania.com.au/experiences/stories/southern-lights/"
+  },
+  {
+    "id": "indian-monsoon",
+    "name": "Indian monsoon",
+    "kind": "monsoon",
+    "countries": ["IND"],
+    "points": [
+      [9.93, 76.27],
+      [19.08, 72.88],
+      [28.61, 77.21]
+    ],
+    "start": 6,
+    "end": 9,
+    "note": "Reaches Kerala around 1 June and covers the whole country by early July; the south-west monsoon lasts June to September.",
+    "source": "https://en.wikipedia.org/wiki/Climate_of_India"
+  },
+  {
+    "id": "west-african-monsoon",
+    "name": "West African monsoon",
+    "kind": "monsoon",
+    "countries": ["SEN", "MLI", "BFA", "NER", "NGA", "GHA"],
+    "points": [
+      [14.72, -17.47],
+      [13.51, 2.11],
+      [12.0, 8.52]
+    ],
+    "start": 6,
+    "end": 9,
+    "note": "The rain belt reaches West Africa around 22 June and retreats south by October; the Sahel gets most of its rain from it.",
+    "source": "https://en.wikipedia.org/wiki/West_African_monsoon"
+  },
+  {
+    "id": "north-american-monsoon",
+    "name": "North American monsoon",
+    "kind": "monsoon",
+    "countries": ["USA"],
+    "points": [
+      [33.45, -112.07],
+      [35.2, -111.65]
+    ],
+    "start": 6,
+    "end": 9,
+    "note": "Arizona's official monsoon season is 15 June to 30 September; storms usually reach northern Arizona in early July.",
+    "source": "https://www.weather.gov/fgz/monsooninfo"
+  },
+  {
+    "id": "australian-wet-season",
+    "name": "Northern Australia wet season",
+    "kind": "monsoon",
+    "countries": ["AUS"],
+    "points": [
+      [-12.46, 130.84],
+      [-16.92, 145.77],
+      [-17.96, 122.24]
+    ],
+    "start": 10,
+    "end": 4,
+    "note": "'The wet' brings humid north-westerlies, thunderstorms and monsoon rain to the tropical north; most rain falls December to March.",
+    "source": "https://en.wikipedia.org/wiki/Climate_of_Australia"
+  },
+  {
+    "id": "east-asian-rainy-season",
+    "name": "East Asian plum rains",
+    "kind": "monsoon",
+    "countries": ["JPN", "CHN", "KOR"],
+    "points": [
+      [35.68, 139.69],
+      [31.23, 121.47],
+      [37.57, 126.98]
+    ],
+    "start": 6,
+    "end": 7,
+    "note": "Tsuyu, meiyu and jangma rains soak Japan, eastern China and Korea from June to mid-July; Okinawa starts in early May.",
+    "source": "https://en.wikipedia.org/wiki/East_Asian_rainy_season"
+  },
+  {
+    "id": "thailand-rainy-season",
+    "name": "Thailand rainy season",
+    "kind": "monsoon",
+    "countries": ["THA"],
+    "points": [
+      [13.76, 100.5],
+      [18.79, 98.98]
+    ],
+    "start": 5,
+    "end": 10,
+    "note": "The south-west monsoon brings the rainy season to most of the country from mid-May to mid-October.",
+    "source": "https://en.wikipedia.org/wiki/Geography_of_Thailand"
+  },
+  {
+    "id": "ethiopia-kiremt",
+    "name": "Ethiopian kiremt rains",
+    "kind": "monsoon",
+    "countries": ["ETH"],
+    "points": [
+      [9.03, 38.74],
+      [12.03, 39.04]
+    ],
+    "start": 6,
+    "end": 9,
+    "note": "Kiremt, the main rainy season, runs June to September; the lighter belg rains fall from February to May.",
+    "source": "https://en.wikipedia.org/wiki/Climate_of_Ethiopia"
+  },
+  {
+    "id": "atlantic-hurricane-season",
+    "name": "Atlantic hurricane season",
+    "kind": "storm",
+    "countries": ["USA", "MEX", "CUB", "BHS", "PRI", "DOM", "HTI", "JAM"],
+    "points": [
+      [25.76, -80.19],
+      [29.95, -90.07],
+      [18.47, -66.11],
+      [21.16, -86.85]
+    ],
+    "start": 6,
+    "end": 11,
+    "peak": 9,
+    "note": "Official season 1 June to 30 November; peaks around 10 September, with most activity from mid-August to mid-October.",
+    "source": "https://www.nhc.noaa.gov/climo/"
+  },
+  {
+    "id": "eastern-pacific-hurricane-season",
+    "name": "Eastern Pacific hurricanes",
+    "kind": "storm",
+    "countries": ["MEX"],
+    "points": [
+      [22.89, -109.91],
+      [20.65, -105.23],
+      [16.85, -99.88]
+    ],
+    "start": 5,
+    "end": 11,
+    "peak": 8,
+    "note": "Official season 15 May to 30 November off Mexico's Pacific coast; activity peaks in late August but is spread out.",
+    "source": "https://www.nhc.noaa.gov/climo/"
+  },
+  {
+    "id": "pacific-typhoon-season",
+    "name": "Pacific typhoon season",
+    "kind": "storm",
+    "countries": ["PHL", "TWN", "CHN", "HKG", "JPN", "VNM", "KOR"],
+    "points": [
+      [14.6, 120.98],
+      [25.03, 121.57],
+      [26.21, 127.68],
+      [22.32, 114.17]
+    ],
+    "start": 6,
+    "end": 11,
+    "peak": 8,
+    "note": "Typhoons can form year-round, but most form June to November, with the peak from August to October.",
+    "source": "https://en.wikipedia.org/wiki/Typhoon"
+  },
+  {
+    "id": "north-indian-cyclones-spring",
+    "name": "North Indian cyclones, spring",
+    "kind": "storm",
+    "countries": ["IND", "BGD", "MMR", "LKA"],
+    "points": [
+      [19.81, 85.83],
+      [22.57, 88.36],
+      [22.36, 91.78]
+    ],
+    "start": 4,
+    "end": 6,
+    "peak": 5,
+    "note": "Pre-monsoon cyclones form mostly April to June, peaking in May; Odisha, West Bengal and Bangladesh are often hit.",
+    "source": "https://en.wikipedia.org/wiki/North_Indian_Ocean_tropical_cyclone"
+  },
+  {
+    "id": "north-indian-cyclones-autumn",
+    "name": "North Indian cyclones, autumn",
+    "kind": "storm",
+    "countries": ["IND", "BGD", "MMR", "LKA"],
+    "points": [
+      [19.81, 85.83],
+      [22.57, 88.36],
+      [22.36, 91.78]
+    ],
+    "start": 10,
+    "end": 12,
+    "peak": 11,
+    "note": "Post-monsoon cyclones form October to December, peaking in November; most Bay of Bengal storms strike Odisha or West Bengal.",
+    "source": "https://en.wikipedia.org/wiki/North_Indian_Ocean_tropical_cyclone"
+  },
+  {
+    "id": "australian-cyclone-season",
+    "name": "Australian cyclone season",
+    "kind": "storm",
+    "countries": ["AUS"],
+    "points": [
+      [-12.46, 130.84],
+      [-16.92, 145.77],
+      [-20.31, 118.58]
+    ],
+    "start": 11,
+    "end": 4,
+    "note": "Official season runs 1 November to 30 April; the tropical north and north-west coasts are most exposed.",
+    "source": "https://en.wikipedia.org/wiki/Australian_region_tropical_cyclone"
+  },
+  {
+    "id": "south-pacific-cyclone-season",
+    "name": "South Pacific cyclone season",
+    "kind": "storm",
+    "countries": ["FJI", "VUT", "TON", "NCL", "WSM"],
+    "points": [
+      [-18.14, 178.44],
+      [-17.73, 168.32],
+      [-21.14, -175.2],
+      [-22.27, 166.44]
+    ],
+    "start": 11,
+    "end": 4,
+    "note": "Official season runs 1 November to 30 April across the island nations east of Australia.",
+    "source": "https://en.wikipedia.org/wiki/South_Pacific_tropical_cyclone"
+  },
+  {
+    "id": "south-west-indian-ocean-cyclones",
+    "name": "SW Indian Ocean cyclones",
+    "kind": "storm",
+    "countries": ["MDG", "MOZ", "MUS"],
+    "points": [
+      [-18.15, 49.4],
+      [-19.83, 34.84],
+      [-20.16, 57.5]
+    ],
+    "start": 11,
+    "end": 4,
+    "note": "Storms threaten Madagascar, Mozambique and Mauritius; the median season runs from mid-November to late April.",
+    "source": "https://en.wikipedia.org/wiki/South-West_Indian_Ocean_tropical_cyclone"
+  },
+  {
+    "id": "us-tornado-season",
+    "name": "US tornado season",
+    "kind": "storm",
+    "countries": ["USA"],
+    "points": [
+      [35.47, -97.52],
+      [37.69, -97.34],
+      [33.52, -86.8]
+    ],
+    "start": 3,
+    "end": 7,
+    "peak": 5,
+    "note": "The peak moves north: spring on the Gulf Coast, May to early June on the southern Plains, June or July further north.",
+    "source": "https://www.spc.noaa.gov/faq/tornado/"
+  },
+  {
+    "id": "great-migration-river-crossings",
+    "name": "Mara River crossings",
+    "kind": "wildlife",
+    "countries": ["KEN", "TZA"],
+    "points": [
+      [-1.49, 35.14],
+      [-1.57, 34.87]
+    ],
+    "start": 7,
+    "end": 10,
+    "note": "Wildebeest herds cross the Mara River from the Serengeti into Kenya, usually July to October depending on the rains.",
+    "source": "https://en.wikipedia.org/wiki/Maasai_Mara"
+  },
+  {
+    "id": "serengeti-calving",
+    "name": "Serengeti calving season",
+    "kind": "wildlife",
+    "countries": ["TZA"],
+    "points": [
+      [-3.02, 35.0]
+    ],
+    "start": 1,
+    "end": 3,
+    "peak": 2,
+    "note": "The herds gather on the south-eastern short-grass plains to give birth from January to March; February is the heart of it.",
+    "source": "https://en.wikipedia.org/wiki/Serengeti"
+  },
+  {
+    "id": "monarch-butterflies-michoacan",
+    "name": "Monarch butterflies",
+    "kind": "wildlife",
+    "countries": ["MEX"],
+    "points": [
+      [19.59, -100.27],
+      [19.67, -100.3]
+    ],
+    "start": 11,
+    "end": 3,
+    "note": "Millions of monarchs winter in the fir forests; the El Rosario and Sierra Chincua sanctuaries take visitors November to March.",
+    "source": "https://en.wikipedia.org/wiki/Monarch_Butterfly_Biosphere_Reserve"
+  },
+  {
+    "id": "gray-whales-baja",
+    "name": "Gray whales, Baja California",
+    "kind": "wildlife",
+    "countries": ["MEX"],
+    "points": [
+      [26.8, -113.22],
+      [27.75, -114.2],
+      [24.6, -112.0]
+    ],
+    "start": 12,
+    "end": 4,
+    "peak": 2,
+    "note": "Gray whales arrive in Baja's calving lagoons from late December; numbers peak mid-February to mid-March, mothers leave by April.",
+    "source": "https://en.wikipedia.org/wiki/Gray_whale"
+  },
+  {
+    "id": "hermanus-right-whales",
+    "name": "Hermanus right whales",
+    "kind": "wildlife",
+    "countries": ["ZAF"],
+    "points": [
+      [-34.42, 19.24]
+    ],
+    "start": 6,
+    "end": 11,
+    "note": "Southern right whales come into Walker Bay from June and usually leave by early December; seen from the town's cliffs.",
+    "source": "https://en.wikipedia.org/wiki/Hermanus"
+  },
+  {
+    "id": "valdes-right-whales",
+    "name": "Peninsula Valdes right whales",
+    "kind": "wildlife",
+    "countries": ["ARG"],
+    "points": [
+      [-42.57, -64.28]
+    ],
+    "start": 5,
+    "end": 12,
+    "note": "Southern right whales gather in the calm, sheltered gulfs to mate and calve between May and December.",
+    "source": "https://en.wikipedia.org/wiki/Valdes_Peninsula"
+  },
+  {
+    "id": "humpback-whales-hawaii",
+    "name": "Humpback whales, Hawaii",
+    "kind": "wildlife",
+    "countries": ["USA"],
+    "points": [
+      [20.76, -156.46]
+    ],
+    "start": 11,
+    "end": 4,
+    "note": "Thousands of humpbacks winter in Hawaii's warm shallows to breed and calve; seen from shore and boats November to April.",
+    "source": "https://hawaiihumpbackwhale.noaa.gov/"
+  },
+  {
+    "id": "humpback-whales-tonga",
+    "name": "Humpback whales, Tonga",
+    "kind": "wildlife",
+    "countries": ["TON"],
+    "points": [
+      [-18.65, -173.98]
+    ],
+    "start": 7,
+    "end": 10,
+    "peak": 8,
+    "note": "Humpbacks breed and calve in Tongan waters; swimming with them is allowed only July to October, best in August and September.",
+    "source": "https://tongapocketguide.com/when-is-the-whale-season-in-tonga"
+  },
+  {
+    "id": "humpback-whales-western-australia",
+    "name": "Humpback highway, WA",
+    "kind": "wildlife",
+    "countries": ["AUS"],
+    "points": [
+      [-27.71, 114.16],
+      [-28.77, 114.61],
+      [-21.93, 114.13]
+    ],
+    "start": 6,
+    "end": 11,
+    "note": "Humpbacks migrate north and back south along the Coral Coast between June and November, visible from coastal lookouts.",
+    "source": "https://www.westernaustralia.com/en/plan-my-trip/planning-tools/travel-stories/guide-to-whale-watching-in-western-australia"
+  },
+  {
+    "id": "ningaloo-whale-sharks",
+    "name": "Ningaloo whale sharks",
+    "kind": "wildlife",
+    "countries": ["AUS"],
+    "points": [
+      [-21.93, 114.13],
+      [-23.14, 113.77]
+    ],
+    "start": 3,
+    "end": 8,
+    "note": "Whale sharks visit Ningaloo Reef to feed between March and August each year.",
+    "source": "https://www.westernaustralia.com/en/things-to-do/nature-and-wildlife/wildlife-encounters/whale-sharks"
+  },
+  {
+    "id": "polar-bears-churchill",
+    "name": "Churchill polar bears",
+    "kind": "wildlife",
+    "countries": ["CAN"],
+    "points": [
+      [58.77, -94.17]
+    ],
+    "start": 10,
+    "end": 11,
+    "note": "Polar bears move to the Hudson Bay shore each autumn; October and November are the town's busiest bear season.",
+    "source": "https://en.wikipedia.org/wiki/Churchill,_Manitoba"
+  },
+  {
+    "id": "beluga-whales-churchill",
+    "name": "Churchill beluga whales",
+    "kind": "wildlife",
+    "countries": ["CAN"],
+    "points": [
+      [58.78, -94.2]
+    ],
+    "start": 7,
+    "end": 8,
+    "note": "Beluga whales move into the warmer Churchill River estuary on Hudson Bay to calve in July and August.",
+    "source": "https://en.wikipedia.org/wiki/Churchill,_Manitoba"
+  },
+  {
+    "id": "antarctic-summer-season",
+    "name": "Antarctic summer season",
+    "kind": "wildlife",
+    "countries": ["ATA"],
+    "points": [
+      [-64.82, -63.49],
+      [-62.97, -60.65]
+    ],
+    "start": 11,
+    "end": 3,
+    "note": "Ship-based tours run November to March, the southern summer, which is also peak breeding time for land-breeding wildlife.",
+    "source": "https://en.wikipedia.org/wiki/Tourism_in_Antarctica"
+  },
+  {
+    "id": "tortuguero-green-turtles",
+    "name": "Tortuguero green turtles",
+    "kind": "wildlife",
+    "countries": ["CRI"],
+    "points": [
+      [10.54, -83.5]
+    ],
+    "start": 6,
+    "end": 11,
+    "note": "Green turtles haul out to nest on Tortuguero's Caribbean beach from June through November.",
+    "source": "https://conserveturtles.org/program-activity/green-turtles-in-tortuguero/"
+  },
+  {
+    "id": "sardine-run",
+    "name": "Sardine run",
+    "kind": "wildlife",
+    "countries": ["ZAF"],
+    "points": [
+      [-31.62, 29.54],
+      [-30.74, 30.45]
+    ],
+    "start": 5,
+    "end": 7,
+    "note": "Vast shoals of sardines move north from the Agulhas Bank along the east coast towards KwaZulu-Natal from May to July.",
+    "source": "https://en.wikipedia.org/wiki/Sardine_run"
+  },
+  {
+    "id": "brooks-falls-bears",
+    "name": "Brooks Falls brown bears",
+    "kind": "wildlife",
+    "countries": ["USA"],
+    "points": [
+      [58.55, -155.79]
+    ],
+    "start": 6,
+    "end": 10,
+    "peak": 7,
+    "note": "Brown bears fish for salmon at Brooks Falls from mid-June to mid-October; July is the best month to watch them.",
+    "source": "https://www.nps.gov/katm/learn/photosmultimedia/brown-bear-salmon-cam-brooks-falls.htm"
+  },
+  {
+    "id": "puffins-iceland",
+    "name": "Iceland puffins",
+    "kind": "wildlife",
+    "countries": ["ISL"],
+    "points": [
+      [63.44, -20.27],
+      [65.5, -24.53]
+    ],
+    "start": 5,
+    "end": 8,
+    "note": "Atlantic puffins arrive at their cliff colonies in late April or May and are mostly back out at sea by early September.",
+    "source": "https://guidetoiceland.is/travel-info/where-to-find-puffins-in-iceland"
+  },
+  {
+    "id": "holi",
+    "name": "Holi",
+    "kind": "festival",
+    "countries": ["IND", "NPL"],
+    "points": [
+      [27.49, 77.67]
+    ],
+    "start": 3,
+    "end": 3,
+    "varies": true,
+    "note": "Hindu spring festival of colours; the date follows the lunar calendar, typically in March and sometimes in late February.",
+    "source": "https://en.wikipedia.org/wiki/Holi"
+  },
+  {
+    "id": "rio-carnival",
+    "name": "Rio Carnival",
+    "kind": "festival",
+    "countries": ["BRA"],
+    "points": [
+      [-22.91, -43.2]
+    ],
+    "start": 2,
+    "end": 3,
+    "varies": true,
+    "note": "Samba school parades at the Sambadrome in the days before Lent, ending on Ash Wednesday in February or early March.",
+    "source": "https://en.wikipedia.org/wiki/Rio_Carnival"
+  },
+  {
+    "id": "songkran",
+    "name": "Songkran",
+    "kind": "festival",
+    "countries": ["THA"],
+    "points": [
+      [13.76, 100.5],
+      [18.79, 98.98]
+    ],
+    "start": 4,
+    "end": 4,
+    "note": "Thai New Year on 13 April, with the holiday running to 15 April; known for water splashing in the streets.",
+    "source": "https://en.wikipedia.org/wiki/Songkran_(Thailand)"
+  },
+  {
+    "id": "oktoberfest",
+    "name": "Oktoberfest",
+    "kind": "festival",
+    "countries": ["DEU"],
+    "points": [
+      [48.13, 11.55]
+    ],
+    "start": 9,
+    "end": 10,
+    "note": "Munich's beer festival on the Theresienwiese runs from mid-September into early October; the 2027 edition is 18 Sep to 3 Oct.",
+    "source": "https://www.oktoberfest.de/en"
+  },
+  {
+    "id": "lunar-new-year",
+    "name": "Lunar New Year",
+    "kind": "festival",
+    "countries": ["CHN", "HKG", "VNM", "KOR", "SGP", "MYS", "TWN"],
+    "points": [
+      [39.9, 116.4],
+      [21.03, 105.85],
+      [1.29, 103.85],
+      [22.32, 114.17]
+    ],
+    "start": 1,
+    "end": 2,
+    "varies": true,
+    "note": "Falls on the new moon between 21 January and 20 February; a public holiday across much of East and Southeast Asia.",
+    "source": "https://en.wikipedia.org/wiki/Chinese_New_Year"
+  },
+  {
+    "id": "diwali",
+    "name": "Diwali",
+    "kind": "festival",
+    "countries": ["IND"],
+    "start": 10,
+    "end": 11,
+    "varies": true,
+    "note": "Five-day Hindu festival of lights, held between the second half of October and the first half of November.",
+    "source": "https://en.wikipedia.org/wiki/Diwali"
+  },
+  {
+    "id": "loy-krathong",
+    "name": "Loy Krathong",
+    "kind": "festival",
+    "countries": ["THA"],
+    "points": [
+      [17.01, 99.82],
+      [18.79, 98.98]
+    ],
+    "start": 11,
+    "end": 11,
+    "varies": true,
+    "note": "Floating decorated baskets on rivers on the full moon of the 12th Thai lunar month, usually in November.",
+    "source": "https://en.wikipedia.org/wiki/Loy_Krathong"
+  },
+  {
+    "id": "day-of-the-dead",
+    "name": "Day of the Dead",
+    "kind": "festival",
+    "countries": ["MEX"],
+    "points": [
+      [17.07, -96.73],
+      [19.51, -101.61]
+    ],
+    "start": 11,
+    "end": 11,
+    "note": "Families honour their dead with altars and graveside vigils on 1-2 November; some places begin on 31 October.",
+    "source": "https://en.wikipedia.org/wiki/Day_of_the_Dead"
+  },
+  {
+    "id": "venice-carnival",
+    "name": "Venice Carnival",
+    "kind": "festival",
+    "countries": ["ITA"],
+    "points": [
+      [45.43, 12.34]
+    ],
+    "start": 2,
+    "end": 3,
+    "varies": true,
+    "note": "Masks and costumes fill the city before Lent; it ends on Shrove Tuesday, which falls in February or early March.",
+    "source": "https://en.wikipedia.org/wiki/Carnival_of_Venice"
+  },
+  {
+    "id": "trinidad-carnival",
+    "name": "Trinidad Carnival",
+    "kind": "festival",
+    "countries": ["TTO"],
+    "points": [
+      [10.66, -61.51]
+    ],
+    "start": 2,
+    "end": 3,
+    "varies": true,
+    "note": "Mas bands and soca parade on the Monday and Tuesday before Ash Wednesday, in February or March.",
+    "source": "https://en.wikipedia.org/wiki/Trinidad_and_Tobago_Carnival"
+  },
+  {
+    "id": "junkanoo",
+    "name": "Junkanoo",
+    "kind": "festival",
+    "countries": ["BHS"],
+    "points": [
+      [25.05, -77.35]
+    ],
+    "start": 12,
+    "end": 1,
+    "note": "Costumed street parades in the early hours of Boxing Day (26 December) and again on New Year's Day.",
+    "source": "https://www.bahamas.com/junkanoo"
+  },
+  {
+    "id": "inti-raymi",
+    "name": "Inti Raymi",
+    "kind": "festival",
+    "countries": ["PER"],
+    "points": [
+      [-13.51, -71.98]
+    ],
+    "start": 6,
+    "end": 6,
+    "note": "The Inca festival of the sun is re-enacted at Sacsayhuaman above Cusco every 24 June.",
+    "source": "https://en.wikipedia.org/wiki/Inti_Raymi"
+  },
+  {
+    "id": "la-tomatina",
+    "name": "La Tomatina",
+    "kind": "festival",
+    "countries": ["ESP"],
+    "points": [
+      [39.42, -0.79]
+    ],
+    "start": 8,
+    "end": 8,
+    "note": "A mass tomato fight in the streets of Bunol, near Valencia, on the last Wednesday of August.",
+    "source": "https://en.wikipedia.org/wiki/La_Tomatina"
+  },
+  {
+    "id": "san-fermin",
+    "name": "San Fermin",
+    "kind": "festival",
+    "countries": ["ESP"],
+    "points": [
+      [42.82, -1.64]
+    ],
+    "start": 7,
+    "end": 7,
+    "note": "Pamplona's fiesta runs from noon on 6 July to midnight on 14 July and is known for its morning bull runs.",
+    "source": "https://en.wikipedia.org/wiki/Festival_of_San_Ferm%C3%ADn"
+  },
+  {
+    "id": "edinburgh-fringe",
+    "name": "Edinburgh Fringe",
+    "kind": "festival",
+    "countries": ["GBR"],
+    "points": [
+      [55.95, -3.19]
+    ],
+    "start": 8,
+    "end": 8,
+    "note": "Three weeks of comedy, theatre and music across the city each August; the 2027 edition runs 6-30 August.",
+    "source": "https://www.edfringe.com/"
+  },
+  {
+    "id": "midsummer-sweden",
+    "name": "Swedish Midsummer",
+    "kind": "festival",
+    "countries": ["SWE"],
+    "start": 6,
+    "end": 6,
+    "note": "Midsummer Eve falls on the Friday between 19 and 26 June, celebrated with maypoles and outdoor feasts.",
+    "source": "https://en.wikipedia.org/wiki/Midsummer"
+  },
+  {
+    "id": "timkat",
+    "name": "Timkat",
+    "kind": "festival",
+    "countries": ["ETH"],
+    "points": [
+      [12.61, 37.47],
+      [9.03, 38.74]
+    ],
+    "start": 1,
+    "end": 1,
+    "note": "Ethiopian Orthodox Epiphany on 19 January (20 in leap years), with processions and the blessing of water.",
+    "source": "https://en.wikipedia.org/wiki/Timkat"
+  },
+  {
+    "id": "albuquerque-balloon-fiesta",
+    "name": "Albuquerque Balloon Fiesta",
+    "kind": "festival",
+    "countries": ["USA"],
+    "points": [
+      [35.2, -106.6]
+    ],
+    "start": 10,
+    "end": 10,
+    "note": "Nine days of mass hot-air balloon launches in early October; the 2027 fiesta runs 2-10 October.",
+    "source": "https://balloonfiesta.com/"
+  },
+  {
+    "id": "harbin-ice-festival",
+    "name": "Harbin Ice Festival",
+    "kind": "festival",
+    "countries": ["CHN"],
+    "points": [
+      [45.8, 126.53]
+    ],
+    "start": 12,
+    "end": 2,
+    "note": "Giant ice and snow sculptures, lit up at night, are on show from late December to late February.",
+    "source": "https://en.wikipedia.org/wiki/Harbin_International_Ice_and_Snow_Sculpture_Festival"
+  },
+  {
+    "id": "vivid-sydney",
+    "name": "Vivid Sydney",
+    "kind": "festival",
+    "countries": ["AUS"],
+    "points": [
+      [-33.86, 151.21]
+    ],
+    "start": 5,
+    "end": 6,
+    "note": "Light installations, building projections and music across the city for three weeks in May and June.",
+    "source": "https://en.wikipedia.org/wiki/Vivid_Sydney"
+  }
+]
